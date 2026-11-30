@@ -35,6 +35,9 @@ importers:
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
+      elysium-attribution:
+        specifier: ^2.0.0
+        version: 2.0.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -1206,6 +1209,10 @@ packages:
 
   electron-to-chromium@1.5.493:
     resolution: {integrity: sha512-/Wto2sKd0EpepzMqwSP2il2TNc+rnBDF6k1poCvhRKpaSSD4sLGRBE+FydqHs2QwcW9cXKLVDqnauzJy1oByYw==}
+
+  elysium-attribution@2.0.0:
+    resolution: {integrity: sha512-l4BSA36akSECNot4S9+KSRloWcp9SH2GghbEZyHteDjuRVYDltBDDutOlA5oqSOBS7QYPMwNkPkoSVDWMwHh9w==}
+    hasBin: true
 
   empathic@2.1.0:
     resolution: {integrity: sha512-AnfC1ATldl49/cvZdLPDjBfrRNwbDO05aibiOtzQu3qtlbJtomNLhF30HEtn/7iBz50dlMECqATo3fG0LrdEgw==}
@@ -2939,6 +2946,8 @@ snapshots:
   ee-first@1.1.1: {}
 
   electron-to-chromium@1.5.493: {}
+
+  elysium-attribution@2.0.0: {}
 
   empathic@2.1.0: {}
 
