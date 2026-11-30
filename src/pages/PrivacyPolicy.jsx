@@ -16,13 +16,13 @@ export default function PrivacyPolicy() {
         you with updates or services related to our programs.
       </p>
       <ul className="tight">
-        <li>We <strong>do</strong> not share or sell your data to third parties.</li>
+        <li>We do not sell your data. We use service providers to process payments and measure how visitors find our programs.</li>
         <li>Information shared via forms, email, or phone is used only to respond to your queries or deliver our services.</li>
       </ul>
       <h2>Third-Party Disclaimer:</h2>
       <p>We are not responsible for any third-party platforms, offers, or content, including YouTube links used for live sessions.</p>
       <h2>Website Usage:</h2>
-      <p>We may use general browsing data to improve site performance. No personal data is shared externally.</p>
+      <p>We may use general browsing data to improve site performance. When marketing attribution is enabled, Elysium may receive a browser identifier, campaign and referral details, advertising identifiers, and the reference, amount, and currency of a confirmed payment to measure which campaigns lead to enrollments.</p>
       <h2>Policy Changes:</h2>
       <p>This policy may be updated without prior notice.</p>
     </PolicyLayout>

@@ -1,5 +1,6 @@
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { pages } from './pages/index.js';
+import { startAttribution } from './runtime/attribution.js';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -11,6 +12,7 @@ let cms;
 try { cms = JSON.parse(document.getElementById('cms-data')?.textContent || 'null') || undefined; } catch {}
 
 if (page) {
+  if (page.hydrate && key !== 'thank-you') startAttribution();
   const prerendered = !!root.firstElementChild;
   // Production: pages are pre-rendered HTML; only interactive ones hydrate.
   // Dev server: nothing is pre-rendered, so every page renders here. 

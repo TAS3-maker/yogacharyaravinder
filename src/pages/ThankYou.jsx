@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import SiteHeader from '../components/SiteHeader.jsx';
 import { Footer, WhatsAppFab } from '../components/Layout.jsx';
 import { inr } from '../data/cms-apply.js';
+import { recordAttributedPayment } from '../runtime/attribution.js';
 
 export const meta = {
   title: 'Thank You - yogacharyaravinder.com',
@@ -57,7 +58,11 @@ export default function ThankYou({ cms }) {
     if (hasPaymentId) {
       fetch('/api/razorpay-payment?id=' + encodeURIComponent(id))
         .then((r) => (r.ok ? r.json() : null))
-        .then((p) => p && setPayment({ ...p, id }))
+        .then((p) => {
+          if (!p) return;
+          setPayment({ ...p, id });
+          if (p.id === id) void recordAttributedPayment(p);
+        })
         .catch(() => {});
     }
   }, []);

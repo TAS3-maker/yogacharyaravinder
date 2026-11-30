@@ -1,0 +1,40 @@
+const apiKey = import.meta.env.VITE_ELYSIUM_PUBLISHABLE_KEY?.trim();
+const apiBaseUrl = import.meta.env.VITE_ELYSIUM_API_BASE_URL?.trim();
+
+const attributionEnabled = /^pk_(live|test)_[A-Za-z0-9_-]+$/.test(apiKey || '') && Boolean(apiBaseUrl);
+
+let tracking;
+
+function loadAttribution() {
+  if (!attributionEnabled) return;
+  tracking ??= import('elysium-attribution').then(({ default: sdk }) => {
+    sdk.init({ apiKey, apiBaseUrl, autoTrack: false });
+    return sdk;
+  }).catch(() => {
+    tracking = undefined;
+  });
+  return tracking;
+}
+
+export function startAttribution() {
+  return loadAttribution()?.then((sdk) => {
+    // Send marketing parameters via dedicated fields and omit query strings from page and referrer URLs.
+    return sdk?.recordTouch({
+      customData: {
+        landingPage: location.origin + location.pathname,
+        referrer: document.referrer ? new URL(document.referrer).origin : null,
+      },
+    });
+  }).catch(() => {});
+}
+
+export async function recordAttributedPayment(payment) {
+  if (payment.status !== 'captured' || !Number.isFinite(payment.amount) || payment.amount <= 0) return;
+  const sdk = await loadAttribution();
+  await sdk?.createOrder({
+    externalId: payment.id,
+    currency: payment.currency,
+    grossAmount: payment.amount,
+    netAmount: payment.amount,
+  }).catch(() => {});
+}
