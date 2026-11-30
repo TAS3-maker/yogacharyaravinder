@@ -1,7 +1,7 @@
 const apiKey = import.meta.env.VITE_ELYSIUM_PUBLISHABLE_KEY?.trim();
 const apiBaseUrl = import.meta.env.VITE_ELYSIUM_API_BASE_URL?.trim();
 
-const attributionEnabled = /^sk_(live|test)_[A-Za-z0-9_-]+$/.test(apiKey || '') && Boolean(apiBaseUrl);
+const attributionEnabled = /^(pk|sk)_(live|test)_[A-Za-z0-9_-]+$/.test(apiKey || '') && Boolean(apiBaseUrl);
 
 let tracking;
 
