@@ -45,15 +45,14 @@ export const stories = {
   title: 'Real Stories',
   titleGreen: 'Real Transformations',
   subtitle: 'Watch how our yoga programs have helped real people feel stronger, healthier & happier.',
-  // Card → video pairing taken from the live page (each card's Elementor lightbox setting).
   // Clicking a card opens it in a full-screen player.
   items: [
     { poster: media('2025/12/Group-238432.png'), alt: 'Yoga fat loss results', video: '/media/2025/11/video3-2.mp4' },
     { poster: media('2025/12/Group-238433.png'), alt: 'Yoga weight loss results', video: '/media/2025/11/video3-1.mp4' },
     { poster: media('2025/12/Group-238434.png'), alt: 'Wellness transformation journey', video: '/media/2025/11/video3-3.mp4' },
-    { poster: media('2026/04/image.webp'), alt: 'Online yoga classes', video: '/media/2026/04/YOGA-updated.mp4' },
+    { poster: media('2026/04/image.webp'), alt: 'Online yoga classes', video: '/media/2025/11/Video3-4.mp4' },
     { poster: media('2026/09/image-100.png'), alt: 'Neelam ji — 6 month yoga journey', video: '/media/2026/09/neelam-ji-6-month-journey.mp4' },
-    { poster: media('2026/09/image-34-Recovered.png'), alt: 'Student yoga testimonial', video: '/media/2026/09/testimonial-yoga-achariya.mp4' },
+    { poster: media('2026/09/image-34-Recovered.png'), alt: 'Student yoga testimonial', video: '/media/2025/11/Video3-6.mp4' },
   ],
   stats: [
     { icon: 'users', value: '5000+', label: 'Happy Students' },
