@@ -73,7 +73,7 @@ export function applyHome(d, c) {
     meta: meta(d.meta, c),
     hero: {
       ...d.hero,
-      pill: slots > 0 ? `🔥 Only ${slots} slots left for the batch` : '',
+      slots: Math.min(20, Math.max(0, Math.floor(Number(slots) || 0))),
       secondary: trialCard ? { ...d.hero.secondary, label: `Start 5 Day Trial — ${inr(trialCard.price)}` } : d.hero.secondary,
     },
     pricing: { ...d.pricing, plans: pricedPlans(d.pricing.plans, c.plans, 'ladder') },

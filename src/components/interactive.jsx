@@ -77,6 +77,80 @@ export function OnlineCount({ base = 250 }) {
   return n;
 }
 
+let homepageStart;
+
+function getHomepageStart() {
+  if (homepageStart !== undefined) return homepageStart;
+  const now = Date.now();
+  try {
+    const key = 'yr_home_activity_start';
+    const saved = Number(localStorage.getItem(key));
+    if (saved > 0 && saved <= now) return (homepageStart = saved);
+    localStorage.setItem(key, String(now));
+  } catch {}
+  return (homepageStart = now);
+}
+
+function activityInterval(start, step, salt, minimumSeconds, spreadSeconds) {
+  // Generate the same irregular intervals from the saved start on every visit.
+  const offset = (Math.imul((start >>> 0) ^ (step + salt), 2654435761) >>> 0) % spreadSeconds;
+  return (minimumSeconds + offset) * 1000;
+}
+
+function getSlotActivity(start, now, initialSlots) {
+  if (initialSlots === 0) return { slots: 0, nextAt: Infinity };
+
+  const hour = 3600;
+  let slots = initialSlots;
+  let nextAt = start;
+  // The first batch starts at the CMS value. Subsequent batches start at 20.
+  for (let step = 0; ; step += 1) {
+    nextAt += slots === 0
+      ? activityInterval(start, step, 13, 6 * hour, 12 * hour + 1)
+      : activityInterval(start, step, 13, 24 * hour, 48 * hour + 1);
+    if (now < nextAt) return { slots, nextAt };
+    slots = slots === 0 ? 20 : slots - 1;
+  }
+}
+
+function getOnlineActivity(start, now, initialOnline) {
+  const peakOffset = 15;
+  const intervals = Array.from({ length: peakOffset * 2 }, (_, step) => activityInterval(start, step, 47, 25, 36));
+  const cycleLength = intervals.reduce((total, interval) => total + interval, 0);
+  const elapsed = Math.max(0, now - start);
+  const cycleStart = start + elapsed - (elapsed % cycleLength);
+  let nextAt = cycleStart + intervals[0];
+  let step = 0;
+  while (now >= nextAt) {
+    step += 1;
+    nextAt += intervals[step];
+  }
+  const offset = Math.min(step, intervals.length - step);
+  return { online: initialOnline + offset, nextAt };
+}
+
+export function useHomepageActivity(initialSlots, initialOnline) {
+  const [activity, setActivity] = useState(null);
+  useEffect(() => {
+    if (initialSlots === undefined) return;
+    const start = getHomepageStart();
+    let timer;
+    const update = () => {
+      const now = Date.now();
+      const slots = getSlotActivity(start, now, initialSlots);
+      const online = getOnlineActivity(start, now, initialOnline);
+      setActivity({ slots: slots.slots, online: online.online });
+      const nextAt = Math.min(slots.nextAt, online.nextAt);
+      if (Number.isFinite(nextAt)) {
+        timer = setTimeout(update, Math.min(nextAt - now, 2147483647));
+      }
+    };
+    update();
+    return () => clearTimeout(timer);
+  }, [initialSlots, initialOnline]);
+  return activity;
+}
+
 /* ---------- In-view helper ---------- */
 function useInView(ref, margin = '200px') {
   const [seen, setSeen] = useState(false);

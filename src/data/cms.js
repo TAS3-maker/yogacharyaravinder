@@ -56,7 +56,7 @@ export function defaults(page) {
     case 'home':
       return {
         seo: seoOf(home.meta),
-        offer: { slots: num(home.hero.pill) },
+        offer: { slots: home.hero.slots },
         plans: home.pricing.plans.map((p) => planOf(p)),
         trial: home.trial.cards.map(trialOf),
         schedule: { morning: rows(home.schedule.morning), evening: rows(home.schedule.evening) },

@@ -3,15 +3,22 @@ import Icon from './Icon.jsx';
 import Img from './Img.jsx';
 import { Emoji } from './Emoji.jsx';
 import { Btn, Head, Pill } from './Layout.jsx';
-import { Countdown, Counter, LazyVideo, StoryCard, Faq, OnlineCount } from './interactive.jsx';
+import { Countdown, Counter, LazyVideo, StoryCard, Faq, OnlineCount, useHomepageActivity } from './interactive.jsx';
 import { SITE, wa } from '../site.config.js';
 
 export function Hero({ d }) {
+  const activity = useHomepageActivity(d.slots, d.online.base);
+  const hasActivity = d.slots !== undefined;
+  const slots = activity?.slots ?? d.slots;
+  const pill = hasActivity
+    ? d.slots > 0 && `🔥 ${slots > 0 ? 'Only ' : ''}${slots} ${slots === 1 ? 'slot' : 'slots'} left for the batch`
+    : d.pill;
+  const pendingStyle = hasActivity && !activity ? { visibility: 'hidden' } : undefined;
   return (
     <section className="hero">
       <div className="wrap hero__grid">
         <div className="hero__copy">
-          {d.pill && <Pill>{d.pill}</Pill>}
+          {pill && <Pill style={pendingStyle}>{pill}</Pill>}
           <h1 className="h1">
             {d.title[0]}<span className="hl">{d.title[1]}</span>{d.title[2]}
           </h1>
@@ -30,7 +37,7 @@ export function Hero({ d }) {
             <Img src={d.image.src} alt={d.image.alt} width="790" height="790" priority sizes="(max-width: 900px) 92vw, 46vw" />
             <span className="hero__liveTag"><i className="dot dot--pulse" /> LIVE CLASS</span>
             <div className="float float--happy"><b>{d.happy.value}</b><span>{d.happy.label}</span></div>
-            <div className="float float--online"><span>{d.online.label}</span><b><OnlineCount base={d.online.base} /> Students</b></div>
+            <div className="float float--online" style={pendingStyle}><span>{d.online.label}</span><b>{hasActivity ? activity?.online ?? d.online.base : <OnlineCount base={d.online.base} />} Students</b></div>
           </div>
         </div>
       </div>

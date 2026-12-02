@@ -139,8 +139,8 @@ function Offer({ value: o, slotsOnly, onChange }) {
   const up = (k, val) => onChange({ ...o, [k]: val });
   if (slotsOnly) {
     return (
-      <Section title="Slots left" hint="Shown in the hero as “🔥 Only N slots left for the batch”. 0 hides it.">
-        <label className="lp-narrow">Slots left<input type="number" min="0" value={o.slots ?? 0} onChange={(e) => up('slots', e.target.value)} /></label>
+      <Section title="Slots left" hint="Starting count for the homepage hero. Maximum 20. Enter 0 to hide it.">
+        <label className="lp-narrow">Slots left<input type="number" min="0" max="20" value={o.slots ?? 0} onChange={(e) => up('slots', e.target.value)} /></label>
       </Section>
     );
   }

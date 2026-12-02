@@ -12,7 +12,7 @@ export const meta = {
 
 export const hero = {
   ...dp.hero,
-  pill: '🔥 Only 15 slots left for the batch',
+  slots: 15,
   title: ['Lose Weight Naturally with ', 'Live Online', ' Yoga Classes'],
 };
 

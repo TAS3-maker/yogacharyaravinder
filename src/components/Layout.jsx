@@ -17,8 +17,8 @@ export const Btn = ({ href, children, variant = 'primary', shine, className = ''
   );
 };
 
-export const Pill = ({ children, tone = 'orange', dot }) => (
-  <span className={`pill pill--${tone}`}>
+export const Pill = ({ children, tone = 'orange', dot, style }) => (
+  <span className={`pill pill--${tone}`} style={style}>
     {dot && <i className="dot" />}
     {tx(children)}
   </span>
