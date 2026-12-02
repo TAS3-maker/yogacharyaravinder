@@ -68,7 +68,7 @@ export function Countdown({ variant = 'green', labels = true }) {
 }
 
 /* ---------- "Currently online" number that drifts a little, like the live site ---------- */
-export function OnlineCount({ base = 250 }) {
+export function OnlineCount({ base = 247 }) {
   const [n, setN] = useState(base);
   useEffect(() => {
     const t = setInterval(() => setN((v) => Math.min(base + 15, Math.max(base - 5, v + Math.round(Math.random() * 4 - 1.5)))), 6000);
