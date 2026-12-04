@@ -16,4 +16,4 @@ export async function renderComponent(loader, props) {
   return renderToString(<C {...props} />);
 }
 
-export { BlogList, BlogPost } from './pages/BlogPages.jsx';
+export { BlogCards, BlogList, BlogPost } from './pages/BlogPages.jsx';

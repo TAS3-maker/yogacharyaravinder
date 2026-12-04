@@ -19,10 +19,12 @@ export default async function handler(req, res) {
       return res.end(req.method === 'HEAD' ? undefined : xml);
     }
 
-    const html = await serveBlog(path, 'dist-vercel-ssr');
-    res.statusCode = html ? 200 : 404;
-    res.setHeader('Content-Type', html ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8');
-    return res.end(req.method === 'HEAD' ? undefined : html || 'Blog page not found.');
+    const before = url.searchParams.get('before') ?? req.query?.before ?? null;
+    const body = await serveBlog(path, 'dist-vercel-ssr', before);
+    res.statusCode = body ? 200 : 404;
+    const type = body ? (before === null ? 'text/html' : 'application/json') : 'text/plain';
+    res.setHeader('Content-Type', type + '; charset=utf-8');
+    return res.end(req.method === 'HEAD' ? undefined : body || 'Blog page not found.');
   } catch (error) {
     console.error('Blog request failed:', error);
     res.statusCode = 503;

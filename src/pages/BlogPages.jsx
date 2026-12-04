@@ -1,5 +1,4 @@
 // Blog templates: listing, post (with "Latest Posts" sidebar) and category pages. Content comes from /admin.
-// These ship zero JavaScript.
 import { Footer, WhatsAppFab } from '../components/Layout.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 
@@ -48,17 +47,25 @@ const PostCard = ({ p, eager }) => (
   </article>
 );
 
-export function BlogList({ title, posts }) {
+export function BlogCards({ posts, initial = false }) {
+  return <>{posts.map((p, i) => <PostCard key={p.slug} p={p} eager={initial && i === 0} />)}</>;
+}
+
+export function BlogList({ title, posts, nextCursor }) {
   return (
     <Shell active="Blog">
       <Banner title={title} compact />
       <section className="blist">
         {posts.length ? (
-          <div className="wrap blist__grid">
-            {posts.map((p, i) => <PostCard key={p.slug} p={p} eager={i === 0} />)}
-          </div>
+          <div className="wrap blist__grid"><BlogCards posts={posts} initial /></div>
         ) : (
           <p className="wrap blist__empty">New articles are coming soon.</p>
+        )}
+        {nextCursor && (
+          <>
+            <p className="wrap blist__status" role="status" data-blog-cursor={nextCursor} />
+            <script src="/blog-scroll.js" defer />
+          </>
         )}
       </section>
     </Shell>

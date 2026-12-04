@@ -507,6 +507,8 @@ body:has(.sticky) .foot { padding-bottom: 110px; }
 .blist { padding: 40px 0 70px; }
 .blist__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 36px; }
 .blist__empty { font-size: 18px; color: #555; padding: 20px 24px 60px; }
+.blist__status { min-height: 1px; text-align: center; color: var(--muted); font-size: 14px; }
+.blist__status:not(:empty) { padding-top: 16px; }
 .bcard { display: flex; flex-direction: column; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.09); transition: box-shadow .25s; }
 .bcard:hover { box-shadow: 0 6px 26px rgba(0,0,0,.14); }
 .bcard__img { display: block; aspect-ratio: 16 / 9; background: var(--mint); overflow: hidden; }

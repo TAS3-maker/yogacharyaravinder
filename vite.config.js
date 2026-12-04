@@ -58,7 +58,7 @@ const preact = {
 // Local dev and preview use the same live blog queries as Vercel.
 const liveBlog = () => {
   const middleware = (server, dev) => async (req, res, next) => {
-    const path = (req.url || '').split('?')[0];
+    const [path, query] = (req.url || '').split('?');
     if (!/^\/blogs(?:\/|$)/.test(path)) return next();
     res.setHeader('Cache-Control', 'no-store');
     if (!['GET', 'HEAD'].includes(req.method)) {
@@ -75,16 +75,18 @@ const liveBlog = () => {
         return res.end(req.method === 'HEAD' ? undefined : xml);
       }
       const { renderBlog, serveBlog } = await import('./server/blog.js');
+      const before = new URLSearchParams(query).get('before');
       const html = dev
         ? await renderBlog(path, await server.ssrLoadModule('/src/entry-server.jsx'),
           fs.readFileSync('index.html', 'utf8')
             .replace('<!--page-->', 'blogs')
             .replace('<!--pay-->', '')
             .replace('<script type="module" src="/src/main.jsx"></script>', '')
-            .replace('</head>', '<link rel="stylesheet" href="/src/styles.css" /></head>'))
-        : await serveBlog(path);
+            .replace('</head>', '<link rel="stylesheet" href="/src/styles.css" /></head>'), before)
+        : await serveBlog(path, undefined, before);
       res.statusCode = html ? 200 : 404;
-      res.setHeader('Content-Type', html ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8');
+      const type = html ? (before === null ? 'text/html' : 'application/json') : 'text/plain';
+      res.setHeader('Content-Type', type + '; charset=utf-8');
       res.end(req.method === 'HEAD' ? undefined : html || 'Blog page not found.');
     } catch (error) {
       server.config.logger.error(error.stack || String(error));

@@ -29,10 +29,13 @@ export async function blogSitemap() {
     .map((path) => `  <url><loc>${SITE.url}${path}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
-export async function blogRoute(path, { BlogList, BlogPost }) {
+export async function blogRoute(path, { BlogList, BlogPost, BlogCards }, before = null) {
   const match = /^\/blogs(?:\/(category\/)?([a-z0-9-]+))?\/?$/.exec(path);
   if (!match) return null;
   const [, categoryPath, slug] = match;
+  const cursor = typeof before === 'string' && before.match(/^(-?\d+)_([a-f0-9]{24})$/);
+  const cursorDate = cursor && new Date(Number(cursor[1]));
+  if (before !== null && (!cursor || !Number.isFinite(cursorDate.getTime()) || (slug && !categoryPath))) return null;
   await connect();
   const visible = visiblePosts();
   const category = categoryPath && await Category.findOne({ slug }).lean();
@@ -40,19 +43,30 @@ export async function blogRoute(path, { BlogList, BlogPost }) {
   const cards = (filter = visible) => Post.find(filter).select('slug title excerpt date image').sort({ date: -1, _id: -1 });
   const toCard = (post) => ({ ...post, date: post.date.toISOString() });
   const L = (C) => async () => ({ default: C });
-  if (!slug) return {
-    path: '/blogs/', loader: L(BlogList),
-    props: { title: 'Our Blogs', posts: (await cards().lean()).map(toCard) },
-    meta: { fonts: ['montserrat', 'instrument-sans'], title: 'Blogs - yogacharyaravinder.com', description: 'Yoga tips, weight-loss guides and wellness articles from Yogacharya Ravinder.' },
-  };
-
-  if (category) {
-    const posts = (await cards({ ...visible, categories: category._id }).lean()).map(toCard);
-    if (!posts.length) return null;
+  if (!slug || category) {
+    const pageSize = 9;
+    const filter = { ...visible };
+    if (category) filter.categories = category._id;
+    if (cursor) filter.$or = [
+      { date: { $lt: cursorDate } },
+      { date: cursorDate, _id: { $lt: cursor[2] } },
+    ];
+    const page = await cards(filter).limit(pageSize + 1).lean();
+    const posts = page.slice(0, pageSize).map(toCard);
+    const last = page[pageSize - 1];
+    const nextCursor = page.length > pageSize ? `${last.date.getTime()}_${last._id}` : null;
+    if (cursor) return { loader: L(BlogCards), props: { posts }, nextCursor };
+    if (category && !posts.length) return null;
     return {
-      path: `/blogs/category/${slug}/`, loader: L(BlogList),
-      props: { title: category.name, posts },
-      meta: { fonts: ['montserrat', 'instrument-sans'], title: `${category.name} - yogacharyaravinder.com`, description: category.description || `Articles about ${category.name} from Yogacharya Ravinder.` },
+      path: category ? `/blogs/category/${slug}/` : '/blogs/', loader: L(BlogList),
+      props: { title: category?.name ?? 'Our Blogs', posts, nextCursor },
+      meta: {
+        fonts: ['montserrat', 'instrument-sans'],
+        title: `${category?.name ?? 'Blogs'} - yogacharyaravinder.com`,
+        description: category
+          ? category.description || `Articles about ${category.name} from Yogacharya Ravinder.`
+          : 'Yoga tips, weight-loss guides and wellness articles from Yogacharya Ravinder.',
+      },
     };
   }
 
