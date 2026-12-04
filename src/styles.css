@@ -806,7 +806,7 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 .wl-post__thumbnail img { width: 100%; height: 100%; object-fit: contain; }
 .wl-post h3 { color: var(--green); font: 500 18px/1.4 var(--head); margin: 12px 0 10px; }
 .wl-post p { font-size: 14.5px; color: #3c4a42; }
-.wl-post time { display: flex; align-items: center; gap: 4px; font-size: 14px; margin: 8px 0; }
+.wl-post time { display: block; font-size: 14px; margin: 8px 0; }
 .wl-more { color: var(--green); font-size: 14px; display: inline-block; padding: 6px 0; }
 .wl-faq .faq__item { box-shadow: none; border-radius: 0; border: 0; border-bottom: 1px solid var(--line); margin: 0; }
 

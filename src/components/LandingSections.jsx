@@ -431,7 +431,7 @@ export function WlBlog({ d, posts }) {
               )}
               <h3><a href={`/blogs/${p.slug}/`}>{p.title}</a></h3>
               {p.excerpt && <p>{p.excerpt.length > 120 ? p.excerpt.slice(0, 117).replace(/\s+\S*$/, '') + '…' : p.excerpt}</p>}
-              <time dateTime={p.date}><Emoji e="📅" /> {fmtDate(p.date)}</time>
+              <time dateTime={p.date}>{fmtDate(p.date)}</time>
               <a className="wl-more" href={`/blogs/${p.slug}/`}>Read More »</a>
             </article>
           ))}
