@@ -424,9 +424,11 @@ export function WlBlog({ d, posts }) {
         <div className="grid3 wl-posts">
           {posts.slice(0, 3).map((p) => (
             <article className="wl-post" key={p.slug}>
-              <a href={`/blogs/${p.slug}/`} aria-label={p.title}>
-                {p.image?.src && <img src={p.image.src} alt={p.image.alt || ''} width={p.image.width || 640} height={p.image.height || 360} loading="lazy" decoding="async" />}
-              </a>
+              {p.image?.src && (
+                <a className="wl-post__thumbnail" href={`/blogs/${p.slug}/`} aria-label={p.title}>
+                  <img src={p.image.src} alt={p.image.alt || ''} width={p.image.width || 640} height={p.image.height || 360} loading="lazy" decoding="async" />
+                </a>
+              )}
               <h3><a href={`/blogs/${p.slug}/`}>{p.title}</a></h3>
               {p.excerpt && <p>{p.excerpt.length > 120 ? p.excerpt.slice(0, 117).replace(/\s+\S*$/, '') + '…' : p.excerpt}</p>}
               <time dateTime={p.date}><Emoji e="📅" /> {fmtDate(p.date)}</time>

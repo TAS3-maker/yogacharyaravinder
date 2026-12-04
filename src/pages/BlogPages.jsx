@@ -1,5 +1,4 @@
 // Blog templates: listing, post (with "Latest Posts" sidebar) and category pages. Content comes from /admin.
-// Design matches the original site: green leaf banner, masonry cards.
 // These ship zero JavaScript.
 import { Footer, WhatsAppFab } from '../components/Layout.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
@@ -29,14 +28,14 @@ const Banner = ({ title, compact }) => (
 
 const excerpt = (t = "") => (t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, "") + "…" : t);
 
-const PostCard = ({ p, i, eager }) => (
-  <article className="bcard" style={{ order: i }}>
+const PostCard = ({ p, eager }) => (
+  <article className="bcard">
     {p.image?.src && (
       <a href={href(p)} className="bcard__img" tabIndex={-1} aria-hidden="true">
         <img
           src={p.image.src}
           alt="" width="828" height="466"
-          loading={eager ? undefined : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async"
+          loading={eager ? undefined : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async"
         />
       </a>
     )}
@@ -49,19 +48,14 @@ const PostCard = ({ p, i, eager }) => (
   </article>
 );
 
-// Masonry like the live site: post i goes to column i % 3 on desktop (rows read left → right).
-// Below 1025px the columns use display: contents and the cards fall into a normal 2/1-column grid
-// in their original order (style.order), so no JavaScript is needed.
 export function BlogList({ title, posts }) {
-  const cols = [[], [], []];
-  posts.forEach((p, i) => cols[i % 3].push(<PostCard key={p.slug} p={p} i={i} eager={i === 0} />));
   return (
     <Shell active="Blog">
       <Banner title={title} compact />
       <section className="blist">
         {posts.length ? (
           <div className="wrap blist__grid">
-            {cols.map((c, i) => <div key={i} className="blist__col">{c}</div>)}
+            {posts.map((p, i) => <PostCard key={p.slug} p={p} eager={i === 0} />)}
           </div>
         ) : (
           <p className="wrap blist__empty">New articles are coming soon.</p>
