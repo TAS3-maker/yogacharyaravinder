@@ -86,7 +86,9 @@ Images uploaded locally are stored in `.cms-media/`. Images uploaded on the live
 
 ## Razorpay
 
-To enable Elysium attribution, set `VITE_ELYSIUM_PUBLISHABLE_KEY` and `VITE_ELYSIUM_API_BASE_URL` in your local or deployment environment, then rebuild. Use a `pk_live_…` or `pk_test_…` key and an API endpoint that allows requests from the site origin. The landing pages record marketing touchpoints. When the Razorpay redirect includes a payment ID, the thank-you page reports captured payments using the Razorpay ID for idempotency and the browser visitor ID for attribution. This requires the server-side Razorpay keys below and a return to the same browser. Redirects without a payment ID cannot report a verified conversion through this flow.
+To enable Elysium attribution, set `VITE_ELYSIUM_PUBLISHABLE_KEY` and `VITE_ELYSIUM_API_BASE_URL` in your local or deployment environment, then rebuild. Use a `pk_live_…` or `pk_test_…` key and an API endpoint that allows requests from the site origin. The landing pages record marketing touchpoints. When Elysium supplies a checkout token, the site opens Razorpay Standard Checkout with `notes.attribution_token`. The server creates the order using the landing page's current CMS price and the server-side Razorpay keys below. Keep CMS prices and the existing Razorpay Payment Button prices in sync. The Payment Button is the fallback when attributed checkout is unavailable.
+
+When checkout returns a payment ID, the thank-you page reports captured payments using the Razorpay ID for idempotency and the browser visitor ID for attribution. This browser reporting flow requires a return to the same browser.
 
 The plan buttons open Razorpay Payment Buttons, the same IDs and element ids as the live site (`basic-plan`, `disc-pro-plan`, `yoga-trial-1`, ...), so GTM click triggers keep working. The ids can be changed in `/admin → Landing pages → Razorpay payment buttons` (defaults: `SITE.razorpay` in `src/site.config.js`). Razorpay's script loads only when a visitor hovers or taps a plan button (no PageSpeed cost). If it can't load, the button falls back to its WhatsApp link. Code: `src/runtime/razorpay.js`.
 

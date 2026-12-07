@@ -8,7 +8,7 @@ import { MAX_IMAGE_BYTES } from '../src/media-limits.js';
 import crypto from 'node:crypto';
 import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
-import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayPayment } from './landing.js';
+import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
 
 const COOKIE = 'yr_admin';
@@ -67,6 +67,16 @@ export function createApp() {
 
   const r = express.Router();
   r.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  r.post('/razorpay-checkout', wrap(async (req, res) => {
+    const { page, plan, attribution_token: token } = req.body || {};
+    if (typeof page !== 'string' || !Object.hasOwn(CMS_PAGES, page) || typeof plan !== 'string'
+      || typeof token !== 'string' || !/^[A-Za-z0-9_.-]{1,255}$/.test(token)) {
+      return bad(res, 400, 'Invalid checkout details');
+    }
+    await connect();
+    const { status, body } = await razorpayCheckout(page, plan, token);
+    res.status(status).json(body);
+  }));
   r.use(csrf);
   // Public: images uploaded through the CMS (used by the editor preview and by the site build)
   r.get(/^\/media\/(.+)$/, wrap(async (req, res) => {

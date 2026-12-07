@@ -4,6 +4,72 @@
 (function (w, d) {
   var PLANS = __PLANS__;
   var SRC = 'https://checkout.razorpay.com/v1/payment-button.js';
+  var checkoutScript;
+
+  function loadCheckout() {
+    if (w.Razorpay) return Promise.resolve();
+    if (!checkoutScript) {
+      checkoutScript = new Promise(function (resolve, reject) {
+        var script = d.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        function failed() {
+          clearTimeout(timeout);
+          script.remove();
+          reject(new Error('Razorpay Checkout unavailable'));
+        }
+        var timeout = setTimeout(failed, 5000);
+        script.onerror = failed;
+        script.onload = function () {
+          clearTimeout(timeout);
+          if (w.Razorpay) resolve();
+          else failed();
+        };
+        d.head.appendChild(script);
+      }).catch(function (error) {
+        checkoutScript = undefined;
+        throw error;
+      });
+    }
+    return checkoutScript;
+  }
+
+  async function openAttributedCheckout(plan, release) {
+    var attribution;
+    var timer;
+    try {
+      attribution = await Promise.race([
+        w.yrCheckoutAttribution?.(),
+        new Promise(function (resolve) { timer = setTimeout(resolve, 2500); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!attribution?.token) return false;
+
+    var order = await Promise.all([
+      fetch('/api/razorpay-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: attribution.page, plan: plan, attribution_token: attribution.token }),
+        signal: AbortSignal.timeout(6000),
+      }).then(function (response) {
+        if (!response.ok) throw new Error('Razorpay order unavailable');
+        return response.json();
+      }),
+      loadCheckout(),
+    ]).then(function (results) { return results[0]; });
+    var checkout = new w.Razorpay(Object.assign({}, order, {
+      name: 'Yogacharya Ravinder',
+      notes: { attribution_token: attribution.token },
+      modal: { ondismiss: release },
+      handler: function (payment) {
+        var query = new URLSearchParams({ plan: plan, razorpay_payment_id: payment.razorpay_payment_id });
+        w.location.assign('/thank-you/?' + query);
+      },
+    }));
+    checkout.open();
+    return true;
+  }
 
   // Hidden <div id="plan-container"><form id="plan-form"><script data-payment_button_id></form></div>,
   // exactly the markup the live site's script builds.
@@ -41,29 +107,41 @@
   d.addEventListener('touchstart', warm, { passive: true });
   d.addEventListener('focusin', warm);
 
-  d.addEventListener('click', function (e) {
+  var checkoutPending = false;
+  d.addEventListener('click', async function (e) {
     var t = planOf(e.target);
     if (!t) return;
     e.preventDefault();
+    if (checkoutPending) return;
+    checkoutPending = true;
     w.metaPixel?.initiateCheckout();
     // Remember the plan so /thank-you/ can show its name and price after Razorpay redirects back
     try { var v = JSON.stringify({ plan: t.plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
-    var form = mount(t.plan);
     var btn = t.btn;
     btn.setAttribute('aria-busy', 'true');
+    function release() {
+      checkoutPending = false;
+      btn.removeAttribute('aria-busy');
+    }
+    try {
+      if (await openAttributedCheckout(t.plan, release)) return;
+    } catch (error) {
+      // The original Payment Button is still available if checkout setup fails.
+    }
+    var form = mount(t.plan);
     var tries = 0;
     var iv = setInterval(function () {
       var rz = form.querySelector('.razorpay-payment-button a, .razorpay-payment-button button');
       if (rz) {
         clearInterval(iv);
-        btn.removeAttribute('aria-busy');
+        release();
         rz.click();
         return;
       }
       if (++tries > 80) {
         // Razorpay didn't load (blocked / offline): fall back to the button's own link (WhatsApp)
         clearInterval(iv);
-        btn.removeAttribute('aria-busy');
+        release();
         var href = btn.getAttribute('href');
         if (href && href.charAt(0) !== '#') w.open(href, '_blank', 'noopener');
       }

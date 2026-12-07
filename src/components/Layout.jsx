@@ -8,7 +8,7 @@ export const Btn = ({ href, children, variant = 'primary', shine, className = ''
   return (
     <a
       href={href}
-      className={`btn btn--${variant}${shine ? ' btn--shine' : ''}${rest['data-pay'] ? ' elysium-payment-button' : ''} ${className}`}
+      className={`btn btn--${variant}${shine ? ' btn--shine' : ''} ${className}`}
       {...(ext ? { target: '_blank', rel: 'noopener' } : {})}
       {...rest}
     >
@@ -116,7 +116,7 @@ export function StickyOffer({ label, cta, href, mobilePlan }) {
         <a className="sticky__btn" href={href}><Icon name="star" size={20} /> {cta}</a>
         {mobilePlan && (
           <div className="sticky__mobile-plan">
-            <a className="sticky__btn elysium-payment-button" href={mobilePlan.href} data-pay={mobilePlan.pay}>Join 3 month plan</a>
+            <a className="sticky__btn" href={mobilePlan.href} data-pay={mobilePlan.pay}>Join 3 month plan</a>
             <a className="sticky__btn" href="#pricing">Start Transformation</a>
           </div>
         )}

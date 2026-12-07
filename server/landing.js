@@ -109,6 +109,26 @@ export async function seedLanding({ reset = false } = {}) {
   return done;
 }
 
+export async function razorpayCheckout(page, plan, token) {
+  const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
+  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return { status: 503, body: { error: 'Razorpay keys not set' } };
+  const content = await landingPayload(page, undefined, { posts: false });
+  const offer = [...(content.plans || []), ...(content.trial || [])].find((item) => item.pay === plan && item.active);
+  const amount = Math.round(offer?.price * 100);
+  if (!Number.isSafeInteger(amount) || amount < 100) return { status: 404, body: { error: 'Plan unavailable' } };
+
+  const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
+  const response = await fetch('https://api.razorpay.com/v1/orders', {
+    method: 'POST',
+    headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ amount, currency: 'INR', notes: { attribution_token: token } }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return { status: 502, body: { error: 'Could not create Razorpay order' } };
+  const order = await response.json();
+  return { status: 200, body: { key: RAZORPAY_KEY_ID, order_id: order.id, amount: order.amount, currency: order.currency, description: offer.name } };
+}
+
 /** Razorpay: read a payment with the secret key (server only) → only what the Thank You page shows. */
 export async function razorpayPayment(id) {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;

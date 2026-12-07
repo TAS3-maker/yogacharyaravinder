@@ -61,7 +61,10 @@ export default function ThankYou({ cms }) {
         .then((p) => {
           if (!p) return;
           setPayment({ ...p, id });
-          if (p.id === id) void recordAttributedPayment(p);
+          if (p.id === id) {
+            if (displayAmount === null && p.status === 'captured') window.metaPixel?.purchase(p.amount);
+            void recordAttributedPayment(p);
+          }
         })
         .catch(() => {});
     }
