@@ -1,5 +1,4 @@
-// Main site header (used on every page except the discount landing page). Zero JavaScript:
-// the mobile menu is a native <details> element.
+// Main site header (used on every page except the discount landing page).
 import Icon from './Icon.jsx';
 import { Btn } from './Layout.jsx';
 import { SITE, media, tel } from '../site.config.js';
