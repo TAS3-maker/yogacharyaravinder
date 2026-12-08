@@ -39,7 +39,8 @@
     try {
       attribution = await Promise.race([
         w.yrCheckoutAttribution?.(),
-        new Promise(function (resolve) { timer = setTimeout(resolve, 2500); }),
+        // Elysium may still be recording the touch, and each SDK request has an 8s timeout.
+        new Promise(function (resolve) { timer = setTimeout(resolve, 17000); }),
       ]);
     } finally {
       clearTimeout(timer);
@@ -53,7 +54,7 @@
         body: JSON.stringify({ page: attribution.page, plan: plan, attribution_token: attribution.token }),
         signal: AbortSignal.timeout(6000),
       }).then(function (response) {
-        if (!response.ok) throw new Error('Razorpay order unavailable');
+        if (!response.ok) throw new Error('Razorpay order unavailable (HTTP ' + response.status + ')');
         return response.json();
       }),
       loadCheckout(),
@@ -127,6 +128,7 @@
       if (await openAttributedCheckout(t.plan, release)) return;
     } catch (error) {
       // The original Payment Button is still available if checkout setup fails.
+      console.warn('Attributed Razorpay checkout unavailable. Opening the Payment Button.', error.message);
     }
     var form = mount(t.plan);
     var tries = 0;
