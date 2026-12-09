@@ -31,5 +31,6 @@ export const pages = {
   },
   'privacy-policy': { load: () => import('./PrivacyPolicy.jsx'), path: '/privacy-policy/', hydrate: false },
   'refund-policy': { load: () => import('./RefundPolicy.jsx'), path: '/refund-policy/', hydrate: false },
+  'ref-dashboard': { load: () => import('./ReferralDashboard.jsx'), path: '/ref-dashboard/', hydrate: false, noindex: true },
   'thank-you': { load: () => import('./ThankYou.jsx'), path: '/thank-you/', hydrate: true, noindex: true, cms: 'thank-you' },
 };
