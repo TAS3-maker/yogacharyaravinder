@@ -88,7 +88,8 @@ export function createApp() {
     res.sendStatus(await creditReferral(req.body?.refById, req.body?.visitId));
   }));
   r.get('/referrals/leaderboard', wrap(async (_req, res) => {
-    res.json(await referralLeaderboard());
+    const { standings, winnerIds } = await referralLeaderboard();
+    res.json({ standings: standings.map(({ _id, name }) => ({ _id, name })), winnerIds });
   }));
   r.use(csrf);
   // Public: images uploaded through the CMS (used by the editor preview and by the site build)
