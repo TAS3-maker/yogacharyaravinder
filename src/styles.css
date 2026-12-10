@@ -1029,6 +1029,29 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 }
 .ref-rank { min-width: 30px; height: 30px; padding-inline: 5px; font-weight: 650; }
 .ref-rank--medal .ic { width: 20px; height: 20px; }
+.ref-dashboard__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  color: var(--green-xd);
+  font-size: 14px;
+}
+.ref-dashboard__pagination .btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--green-xd);
+  border-color: #a3bbaa;
+  font-size: inherit;
+}
+.ref-dashboard__pagination .btn:disabled {
+  opacity: .55;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
 @media (min-width: 640px) {
   .ref-dashboard__hero-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; }
   .ref-dashboard__profile { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }

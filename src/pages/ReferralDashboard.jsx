@@ -17,9 +17,11 @@ const prizes = [
   { place: '3rd place', tone: 'bronze' },
 ];
 const invalidLink = 'This dashboard link is invalid. Check the link you received and try again.';
+const participantsPerPage = 10;
 
 export default function ReferralDashboard() {
   const [standings, setStandings] = useState(null);
+  const [page, setPage] = useState(1);
   const [winnerIds, setWinnerIds] = useState([]);
   const [boardError, setBoardError] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState('');
@@ -87,6 +89,9 @@ export default function ReferralDashboard() {
   }, []);
 
   const rank = customer && standings ? standings.findIndex(({ _id }) => _id === customer._id) + 1 : 0;
+  const pageCount = Math.ceil((standings?.length ?? 0) / participantsPerPage);
+  const pageOffset = (page - 1) * participantsPerPage;
+  const visibleStandings = standings?.slice(pageOffset, pageOffset + participantsPerPage);
 
   async function copyReferralLink() {
     try {
@@ -159,20 +164,20 @@ export default function ReferralDashboard() {
               {winnerIds.length > 0 && <Pill>Official winners</Pill>}
             </div>
             <div className="ref-dashboard__table">
-              <table aria-labelledby="ref-leaderboard">
+              <table id="ref-standings" aria-labelledby="ref-leaderboard">
                 <thead>
                   <tr><th scope="col">{winnerIds.length ? 'Place' : 'Rank'}</th><th scope="col">Participant</th></tr>
                 </thead>
                 <tbody>
-                  {standings?.map(({ _id, name }, index) => (
+                  {visibleStandings?.map(({ _id, name }, index) => (
                     <tr key={_id} className={customer?._id === _id ? 'ref-dashboard__current-row' : undefined}>
                       <td className="ref-dashboard__rank-cell">
-                        {prizes[index] ? (
+                        {page === 1 && prizes[index] ? (
                           <span className={`ref-rank ref-rank--medal ref-prize--${prizes[index].tone}`}
                             role="img" aria-label={prizes[index].place}>
                             <Icon name="award" size={26} strokeWidth={1.5} />
                           </span>
-                        ) : <span className="ref-rank">{index + 1}</span>}
+                        ) : <span className="ref-rank">{pageOffset + index + 1}</span>}
                       </td>
                       <th scope="row">
                         {name || 'Participant'}
@@ -190,6 +195,15 @@ export default function ReferralDashboard() {
                 </tbody>
               </table>
             </div>
+            {pageCount > 1 && (
+              <nav className="ref-dashboard__pagination" aria-label="Leaderboard pagination">
+                <button className="btn btn--outline" type="button" aria-controls="ref-standings"
+                  disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+                <span role="status">Page {page} of {pageCount}</span>
+                <button className="btn btn--outline" type="button" aria-controls="ref-standings"
+                  disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</button>
+              </nav>
+            )}
           </section>
         </div>
       </main>

@@ -35,7 +35,7 @@ export function C21Hero({ d, plan }) {
           <p className="c21-intro">{d.intro}</p>
           <div className="c21-pricebox">
             <div>
-              {plan.mrpText && <s>Earlier Price {plan.mrpText}</s>}
+              {plan.mrpText && <s>Earlier {plan.mrpText}</s>}
               <b>Today Only {plan.priceText}</b>
             </div>
             {plan.saveText && <span className="c21-off">{plan.saveText} OFF</span>}
