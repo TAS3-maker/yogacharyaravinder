@@ -82,7 +82,7 @@ export function createApp() {
     res.sendStatus(await registerReferralCustomer(req.body?.refId));
   }));
   r.post('/referrals/credit', wrap(async (req, res) => {
-    res.sendStatus(await creditReferral(req.body?.refById, req.body?.paymentId));
+    res.sendStatus(await creditReferral(req.body?.refById, req.body?.visitId));
   }));
   r.get('/referrals/leaderboard', wrap(async (_req, res) => {
     res.json({ standings: await referralLeaderboard() });

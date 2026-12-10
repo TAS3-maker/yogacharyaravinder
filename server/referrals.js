@@ -1,6 +1,5 @@
 import { connect, Customer } from './db.js';
-import { razorpayPayment } from './landing.js';
-import { isReferralId } from '../src/runtime/referrals.js';
+import { isReferralId, isReferralVisitId } from '../src/runtime/referrals.js';
 
 export async function registerReferralCustomer(customerId) {
   if (!isReferralId(customerId)) return 400;
@@ -47,27 +46,19 @@ export async function referralLeaderboard() {
   return Customer.find().sort({ refCount: -1, _id: 1 }).select('name refCount').lean();
 }
 
-export async function creditReferral(customerId, paymentId) {
-  if (!isReferralId(customerId) || typeof paymentId !== 'string' || !/^pay_[A-Za-z0-9]{6,30}$/.test(paymentId)) return 400;
+export async function creditReferral(customerId, visitId) {
+  if (!isReferralId(customerId) || !isReferralVisitId(visitId)) return 400;
 
   await connect();
   if (!await Customer.exists({ customerId })) return 404;
-  if (await Customer.exists({ referralPaymentIds: paymentId })) return 204;
-
-  const { status, body } = await razorpayPayment(paymentId);
-  if (status !== 200) return status;
-  if (body.id !== paymentId || body.status !== 'captured' || !(body.amount > 0)) return 409;
-
   await Customer.init();
   try {
-    // The filter prevents a second credit to this customer. The unique index
-    // prevents the same payment from being credited to a different customer.
     await Customer.updateOne(
-      { customerId, referralPaymentIds: { $ne: paymentId } },
-      { $addToSet: { referralPaymentIds: paymentId }, $inc: { refCount: 1 } },
+      { customerId, referralVisitIds: { $ne: visitId } },
+      { $addToSet: { referralVisitIds: visitId }, $inc: { refCount: 1 } },
     );
   } catch (error) {
-    if (error.code !== 11000 || !error.keyPattern?.referralPaymentIds) throw error;
+    if (error.code !== 11000 || !error.keyPattern?.referralVisitIds) throw error;
   }
   return 204;
 }
