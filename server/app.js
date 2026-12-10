@@ -10,6 +10,7 @@ import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
 import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
+import { metaPurchaseEventId, sendMetaPurchase } from './meta-capi.js';
 import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, setReferralPointsAdjustment } from './referrals.js';
 
 const COOKIE = 'yr_admin';
@@ -68,6 +69,16 @@ export function createApp() {
 
   const r = express.Router();
   r.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  r.post('/razorpay-payment', wrap(async (req, res) => {
+    const id = req.body?.id;
+    if (typeof id !== 'string' || !/^pay_[A-Za-z0-9]{6,30}$/.test(id)) return bad(res, 400, 'Invalid payment id');
+    const { status, body, createdAt } = await razorpayPayment(id);
+    if (status !== 200) return res.status(status).json(body);
+    if (body.id !== id) return bad(res, 502, 'Payment could not be verified');
+    const metaEventId = metaPurchaseEventId(body, createdAt);
+    if (metaEventId) await sendMetaPurchase(req, body, createdAt, metaEventId);
+    res.json({ ...body, metaEventId });
+  }));
   r.post('/razorpay-checkout', wrap(async (req, res) => {
     const { page, plan, attribution_token: token } = req.body || {};
     if (typeof page !== 'string' || !Object.hasOwn(CMS_PAGES, page) || typeof plan !== 'string'

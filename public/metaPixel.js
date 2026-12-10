@@ -5,10 +5,10 @@
   w.metaPixel = {
     contact: () => track('Contact'),
     initiateCheckout: () => track('InitiateCheckout'),
-    purchase(value) {
-      if (w.history.state?.metaPurchaseTracked) return;
-      w.history.replaceState({ ...w.history.state, metaPurchaseTracked: true }, '');
-      track('Purchase', { value, currency: 'INR' });
+    purchase(value, currency, eventId) {
+      if (!eventId || !w.fbq || w.history.state?.metaPurchaseEventId === eventId) return;
+      track('Purchase', { value, currency }, { eventID: eventId });
+      w.history.replaceState({ ...w.history.state, metaPurchaseEventId: eventId }, '');
     },
   };
 

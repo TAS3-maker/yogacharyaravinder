@@ -134,11 +134,22 @@ export async function razorpayPayment(id) {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
   if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return { status: 503, body: { error: 'Razorpay keys not set' } };
   const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
-  const r = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(id)}`, { headers: { Authorization: `Basic ${auth}` } });
+  const r = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Basic ${auth}` },
+    signal: AbortSignal.timeout(5000),
+  });
   if (!r.ok) return { status: 404, body: { error: 'Payment not found' } };
   const p = await r.json();
   if (!['captured', 'authorized'].includes(p.status)) return { status: 409, body: { status: p.status } };
   const notes = p.notes || {};
   const full = String(notes.name || notes.full_name || notes.customer_name || '').trim();
-  return { status: 200, body: { id: p.id, status: p.status, amount: p.amount / 100, currency: p.currency, firstName: full.split(/\s+/)[0] || '' } };
+  const currency = p.currency;
+  const fractionDigits = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+    ? new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits
+    : 2;
+  return {
+    status: 200,
+    createdAt: p.created_at,
+    body: { id: p.id, status: p.status, amount: p.amount / 10 ** fractionDigits, currency, firstName: full.split(/\s+/)[0] || '' },
+  };
 }

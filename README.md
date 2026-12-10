@@ -98,7 +98,13 @@ Shows **“You’re officially enrolled in our “<plan>” · Your payment of �
 2. `?plan=<button key>` in the redirect URL, e.g. `https://yogacharyaravinder.com/thank-you/?plan=21-day-challenge`. Set it per button in Razorpay → Payment Buttons → *Redirect to your website*. Keys: `basic-plan`, `standard-plan`, `pro-plan`, `advanced-plan`, `yfwl-6month-plan`, `yoga-trial-1`, `consultaion-call`, `disc-basic-plan`, `disc-standard-plan`, `disc-pro-plan`, `disc-advanced-plan`, `21-day-challenge`, `one-year-yoga-plan`.
 3. The plan button the visitor clicked in this browser (remembered by `src/runtime/razorpay.js`).
 
-Unknown values are left out (no more “Rs.0” or empty quotes). It also pushes a GA4-style `purchase` event (value, currency INR, plan) to `dataLayer` once per payment.
+Unknown values are left out. After Razorpay verifies capture, the page pushes a `purchase` event to `dataLayer` with the verified amount and currency.
+
+### Meta Purchase events
+
+Set `META_CAPI_ACCESS_TOKEN` for dataset `2340960359692317` in Vercel Project Settings → Environment Variables. For a Preview test, set `META_CAPI_TEST_EVENT_CODE` to the code from Meta Events Manager → Test Events, configure a Razorpay test key pair, and redeploy. Complete a test payment that redirects to `/thank-you/` with `razorpay_payment_id`. Check that the Browser and Server Purchase events show the same event ID in Test Events. Keep the test code out of the Production environment.
+
+The thank-you page verifies the payment through Razorpay before sending Purchase. The Pixel and Conversions API share an event ID derived from the verified payment ID. The server sends the verified value and currency, a query-free thank-you URL, the browser user agent and IP, and available Meta browser or click cookies. The payload omits customer contact details and product or plan information.
 
 ## Tracking
 GTM `GTM-M7GT89HB` is on every page. Optional direct pixels (Meta Pixel, GA4, Google Ads, Microsoft Clarity) can be switched on by filling their IDs in `SITE.pixels`. Leave them empty if they already fire through GTM, or they'll double-count. All tags load through the same deferred loader as GTM.

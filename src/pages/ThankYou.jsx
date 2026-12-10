@@ -50,21 +50,23 @@ export default function ThankYou({ cms }) {
     const displayAmount = /^\d+(\.\d{1,2})?$/.test(price) && Number.isFinite(amount) && amount > 0 ? amount : null;
     if (!key && !name && displayAmount === null && !hasPaymentId) return;
 
-    if (displayAmount !== null) window.metaPixel?.purchase(displayAmount);
-
     setCheckout({
       key: key || lastPlan() || '',
       name,
       amount: displayAmount,
     });
     if (hasPaymentId) {
-      fetch('/api/razorpay-payment?id=' + encodeURIComponent(id))
+      fetch('/api/razorpay-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((p) => {
           if (!p) return;
           setPayment({ ...p, id });
           if (p.id === id) {
-            if (displayAmount === null && p.status === 'captured') window.metaPixel?.purchase(p.amount);
+            if (p.metaEventId) window.metaPixel?.purchase(p.amount, p.currency, p.metaEventId);
             void recordAttributedPayment(p);
           }
         })
@@ -81,19 +83,19 @@ export default function ThankYou({ cms }) {
     id: payment?.id || '',
   } : null;
 
-  // Purchase event for GTM (once per payment / plan per session)
-  const trackedAmount = payment?.amount ?? plan?.price;
-  const trackedName = plan?.name || (payment ? checkout?.name : '') || 'Yoga plan';
+  // Purchase event for GTM after Razorpay verifies capture.
+  const trackedAmount = payment?.status === 'captured' ? payment.amount : null;
+  const trackedCurrency = payment?.currency;
   const paymentId = payment?.id;
   useEffect(() => {
     if (!trackedAmount) return;
-    const txn = paymentId || `tyk_${trackedName}_${new Date().toDateString()}`;
+    const txn = paymentId;
     try { if (sessionStorage.getItem('yr_tracked_' + txn)) return; sessionStorage.setItem('yr_tracked_' + txn, '1'); } catch {}
     (window.dataLayer = window.dataLayer || []).push({
       event: 'purchase',
-      ecommerce: { transaction_id: txn, value: trackedAmount, currency: 'INR', items: [{ item_name: trackedName, price: trackedAmount, quantity: 1 }] },
+      ecommerce: { transaction_id: txn, value: trackedAmount, currency: trackedCurrency, items: [{ item_name: 'Yoga plan', price: trackedAmount, quantity: 1 }] },
     });
-  }, [trackedAmount, trackedName, paymentId]);
+  }, [trackedAmount, trackedCurrency, paymentId]);
 
   return (
     <>
