@@ -1,4 +1,5 @@
 const REFERRAL_STORAGE_KEY = 'yr_ref_by_id';
+const CUSTOMER_STORAGE_KEY = 'yr_ref_customer_id';
 
 export function isReferralId(value) {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -6,6 +7,15 @@ export function isReferralId(value) {
 
 export function isReferralVisitId(value) {
   return typeof value === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
+}
+
+export function rememberReferralCustomer(customerId) {
+  if (!isReferralId(customerId)) return;
+  try { localStorage.setItem(CUSTOMER_STORAGE_KEY, customerId); } catch {}
+}
+
+function isSelfReferral(refById) {
+  return localStorage.getItem(CUSTOMER_STORAGE_KEY) === refById;
 }
 
 function readReferral() {
@@ -17,7 +27,7 @@ function readReferral() {
 }
 
 function saveReferral(refById) {
-  const referral = { refById, visitId: crypto.randomUUID() };
+  const referral = { refById, visitId: crypto.randomUUID(), credited: false };
   localStorage.setItem(REFERRAL_STORAGE_KEY, JSON.stringify(referral));
   return referral;
 }
@@ -26,6 +36,7 @@ export function captureReferral(search) {
   const ids = new URLSearchParams(search).getAll('refById');
   if (ids.length !== 1 || !isReferralId(ids[0])) return;
   try {
+    if (isSelfReferral(ids[0])) return;
     if (readReferral()?.refById !== ids[0]) saveReferral(ids[0]);
   } catch {}
 }
@@ -33,15 +44,15 @@ export function captureReferral(search) {
 export async function submitReferral() {
   try {
     let referral = readReferral();
-    if (!referral) return;
+    if (!referral || referral.credited === true || isSelfReferral(referral.refById)) return;
     if (!referral.visitId) referral = saveReferral(referral.refById);
     const response = await fetch('/api/referrals/credit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(referral),
+      body: JSON.stringify({ refById: referral.refById, visitId: referral.visitId }),
     });
     if (response.ok && readReferral()?.visitId === referral.visitId) {
-      localStorage.removeItem(REFERRAL_STORAGE_KEY);
+      localStorage.setItem(REFERRAL_STORAGE_KEY, JSON.stringify({ ...referral, credited: true }));
     }
   } catch {}
 }

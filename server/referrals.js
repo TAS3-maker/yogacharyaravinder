@@ -1,15 +1,23 @@
-import { connect, Customer } from './db.js';
+import { connect, Customer, ReferralResults } from './db.js';
 import { isReferralId, isReferralVisitId } from '../src/runtime/referrals.js';
 
+const pointsFields = 'name refCount pointsAdjustment';
+const withPoints = (customer) => ({
+  ...customer,
+  points: Math.max(0, (customer.refCount ?? 0) + (customer.pointsAdjustment ?? 0)),
+});
+
 export async function registerReferralCustomer(customerId) {
-  if (!isReferralId(customerId)) return 400;
+  if (!isReferralId(customerId)) return { status: 400 };
 
   await connect();
   const filter = { customerId };
-  if (await Customer.exists(filter)) return 204;
+  const readCustomer = () => Customer.findOne(filter).select(pointsFields + ' -_id').lean();
+  const existing = await readCustomer();
+  if (existing) return { status: 200, customer: withPoints(existing) };
 
   const { GHL_API_KEY, LOCATION_ID } = process.env;
-  if (!GHL_API_KEY || !LOCATION_ID) return 503;
+  if (!GHL_API_KEY || !LOCATION_ID) return { status: 503 };
 
   let contact;
   try {
@@ -18,14 +26,14 @@ export async function registerReferralCustomer(customerId) {
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
-    if ([400, 404, 422].includes(response.status)) return 404;
-    if (!response.ok) return 502;
+    if ([400, 404, 422].includes(response.status)) return { status: 404 };
+    if (!response.ok) return { status: 502 };
     ({ contact } = await response.json());
   } catch {
-    return 502;
+    return { status: 502 };
   }
 
-  if (contact?.id !== customerId || contact.locationId !== LOCATION_ID) return 404;
+  if (contact?.id !== customerId || contact.locationId !== LOCATION_ID) return { status: 404 };
   const name = [contact.firstName, contact.lastName]
     .map((part) => typeof part === 'string' ? part.trim() : '')
     .filter(Boolean)
@@ -38,12 +46,47 @@ export async function registerReferralCustomer(customerId) {
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.customerId) throw error;
   }
-  return 204;
+  const customer = await readCustomer();
+  return customer ? { status: 200, customer: withPoints(customer) } : { status: 404 };
 }
 
 export async function referralLeaderboard() {
   await connect();
-  return Customer.find().sort({ refCount: -1, _id: 1 }).select('name refCount').lean();
+  const [customers, results] = await Promise.all([
+    Customer.find().sort({ _id: 1 }).select(pointsFields).lean(),
+    ReferralResults.findById('current').lean(),
+  ]);
+  const standings = customers.map(withPoints).sort((a, b) => b.points - a.points);
+  const winnerIds = results?.winnerIds ?? [];
+  if (winnerIds.length === 0) return { standings, winnerIds };
+
+  const participants = new Map(standings.map((participant) => [String(participant._id), participant]));
+  const winners = winnerIds.map((id) => participants.get(id));
+  if (winners.some((winner) => !winner)) return { standings, winnerIds: [] };
+  for (const id of winnerIds) participants.delete(id);
+  return { standings: [...winners, ...participants.values()], winnerIds };
+}
+
+export async function setReferralPointsAdjustment(id, adjustment) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id) || !Number.isSafeInteger(adjustment)) {
+    return { status: 400, error: 'Select a participant and enter a whole-number adjustment.' };
+  }
+  const customer = await Customer.findByIdAndUpdate(id, { $set: { pointsAdjustment: adjustment } }, { new: true })
+    .select(pointsFields).lean();
+  return customer ? { customer: withPoints(customer) } : { status: 404, error: 'Participant not found.' };
+}
+
+export async function publishReferralResults(winnerIds, userId) {
+  if (!Array.isArray(winnerIds) || ![0, 3].includes(winnerIds.length)
+    || !winnerIds.every((id) => typeof id === 'string' && /^[0-9a-f]{24}$/.test(id))
+    || new Set(winnerIds).size !== winnerIds.length) {
+    return 'Select three different participants for first, second, and third place.';
+  }
+  if (winnerIds.length && await Customer.countDocuments({ _id: { $in: winnerIds } }) !== winnerIds.length) {
+    return 'A selected participant is no longer available. Reload the page and try again.';
+  }
+  await ReferralResults.updateOne({ _id: 'current' }, { $set: { winnerIds, updatedBy: String(userId) } }, { upsert: true });
+  return null;
 }
 
 export async function creditReferral(customerId, visitId) {

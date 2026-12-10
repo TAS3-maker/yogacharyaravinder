@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Footer, Pill } from '../components/Layout.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
+import { rememberReferralCustomer } from '../runtime/referrals.js';
 import { SITE } from '../site.config.js';
 
 export const meta = {
@@ -15,12 +16,15 @@ const prizes = [
   { place: '2nd place', tone: 'silver' },
   { place: '3rd place', tone: 'bronze' },
 ];
+const invalidLink = 'This dashboard link is invalid. Check the link you received and try again.';
 
 export default function ReferralDashboard() {
   const [standings, setStandings] = useState(null);
+  const [winnerIds, setWinnerIds] = useState([]);
   const [boardError, setBoardError] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState('');
   const [shareUrl, setShareUrl] = useState('');
+  const [customer, setCustomer] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,7 +35,7 @@ export default function ReferralDashboard() {
       if (refIds.length > 0) {
         try {
           if (refIds.length !== 1 || !refIds[0]) {
-            setRegistrationMessage('This referral link is invalid.');
+            setRegistrationMessage(invalidLink);
           } else {
             const response = await fetch('/api/referrals/register', {
               method: 'POST',
@@ -40,10 +44,13 @@ export default function ReferralDashboard() {
               signal,
             });
             if (response.status === 400 || response.status === 404) {
-              setRegistrationMessage('This referral link is invalid.');
+              setRegistrationMessage(invalidLink);
             } else if (!response.ok) {
               setRegistrationMessage('Registration is unavailable right now. Please try again later.');
             } else {
+              const { customer } = await response.json();
+              setCustomer(customer);
+              rememberReferralCustomer(refIds[0]);
               const link = new URL('/', SITE.url);
               link.searchParams.set('refById', refIds[0]);
               const message = `Hi! I’ve been taking live yoga classes with Yogacharya Ravinder and enjoying the health benefits. Come join me!\n\n${link.href}`;
@@ -61,6 +68,7 @@ export default function ReferralDashboard() {
         if (!response.ok) throw new Error('Leaderboard unavailable');
         const data = await response.json();
         setStandings(data.standings);
+        setWinnerIds(data.winnerIds ?? []);
       } catch {
         if (!signal.aborted) setBoardError(true);
       }
@@ -80,6 +88,12 @@ export default function ReferralDashboard() {
             <Pill tone="orange">Referral program preview</Pill>
             <h1 id="ref-title" className="h1">Refer friends. <span>Win prizes.</span></h1>
             <p className="ref-dashboard__intro">Invite friends to join our yoga community and climb the referral leaderboard.</p>
+            {customer && (
+              <dl className="ref-dashboard__profile">
+                <div><dt>Your name</dt><dd>{customer.name || 'Participant'}</dd></div>
+                <div><dt>Your referral points</dt><dd>{customer.points ?? customer.refCount ?? 0}</dd></div>
+              </dl>
+            )}
             <h2 className="ref-dashboard__prize-heading">Grand prizes</h2>
             <ol className="ref-dashboard__prizes" role="list">
               {prizes.map(({ place, tone }) => (
@@ -90,7 +104,9 @@ export default function ReferralDashboard() {
                 </li>
               ))}
             </ol>
-            {shareUrl ? (
+            {registrationMessage ? (
+              <p className="ref-dashboard__error" role="status">{registrationMessage}</p>
+            ) : shareUrl ? (
               <div className="ref-dashboard__refer">
                 <a className="btn btn--primary" href={shareUrl} target="_blank" rel="noopener noreferrer">
                   Refer Now <Icon name="whatsapp" size={18} />
@@ -106,20 +122,23 @@ export default function ReferralDashboard() {
         </section>
         <section className="ref-dashboard__board wrap wrap--lg" aria-labelledby="ref-leaderboard">
           <div className="ref-dashboard__board-heading">
-            <h2 id="ref-leaderboard" className="h2">Live leaderboard</h2>
-            {registrationMessage && <p role="status">{registrationMessage}</p>}
+            <h2 id="ref-leaderboard" className="h2">{winnerIds.length ? 'Referral leaderboard' : 'Live leaderboard'}</h2>
+            {winnerIds.length > 0 && <Pill>Official winners first</Pill>}
           </div>
           <div className="ref-dashboard__table">
             <table aria-labelledby="ref-leaderboard">
               <thead>
-                <tr><th scope="col">Rank</th><th scope="col">Participant</th><th scope="col">Referrals</th></tr>
+                <tr><th scope="col">{winnerIds.length ? 'Place' : 'Rank'}</th><th scope="col">Participant</th><th scope="col">Points</th></tr>
               </thead>
               <tbody>
-                {standings?.map(({ _id, name, refCount }, index) => (
+                {standings?.map(({ _id, name, refCount = 0, points }, index) => (
                   <tr key={_id}>
                     <td><span className={prizes[index] ? `ref-rank ref-prize--${prizes[index].tone}` : 'ref-rank'}>{index + 1}</span></td>
-                    <th scope="row">{name || 'Participant'}</th>
-                    <td>{refCount ?? 0}</td>
+                    <th scope="row">
+                      {name || 'Participant'}
+                      {winnerIds.includes(_id) && <small className="ref-dashboard__row-note">Official winner</small>}
+                    </th>
+                    <td>{points ?? refCount}</td>
                   </tr>
                 ))}
                 {!standings?.length && (

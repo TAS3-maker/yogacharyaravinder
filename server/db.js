@@ -71,10 +71,17 @@ const CustomerSchema = new Schema({
   customerId: { type: String, required: true, unique: true },
   name: { type: String, default: '' },
   refCount: { type: Number, default: 0 },
+  pointsAdjustment: { type: Number, default: 0 },
   referralVisitIds: { type: [String], default: undefined },
 });
 CustomerSchema.index({ referralVisitIds: 1 }, { unique: true, sparse: true });
 export const Customer = models.Customer || model('Customer', CustomerSchema);
+
+export const ReferralResults = models.ReferralResults || model('ReferralResults', new Schema({
+  _id: String,
+  winnerIds: [String],
+  updatedBy: String,
+}, { timestamps: true }));
 
 export const slugify = (s = '') =>
   s.toString().normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()

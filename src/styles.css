@@ -880,6 +880,21 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 .ref-dashboard__hero .h1 { margin: 14px 0; }
 .ref-dashboard__hero .h1 span { color: var(--green-d); }
 .ref-dashboard__intro { max-width: 520px; margin: 0 auto; color: var(--muted-3); }
+.ref-dashboard__profile {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 32px;
+  max-width: 100%;
+  margin: 22px 0 0;
+  padding: 12px 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.ref-dashboard__profile dt { color: var(--muted-3); font-size: 14px; }
+.ref-dashboard__profile dd { margin: 0; color: var(--green-xd); font-weight: 700; overflow-wrap: anywhere; }
+.ref-dashboard__error { margin-top: 26px; color: var(--orange-d); }
 .ref-dashboard__prize-heading { margin: 36px 0 16px; font-size: 24px; }
 .ref-dashboard__prizes {
   display: grid;
@@ -936,6 +951,7 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 .ref-dashboard__table tbody tr:first-child { background: #fffcf5; }
 .ref-dashboard__table th:first-child { width: 18%; }
 .ref-dashboard__table th:last-child, .ref-dashboard__table td:last-child { text-align: right; }
+.ref-dashboard__row-note { display: block; color: var(--green-xd); font-weight: 600; }
 .ref-dashboard__table td:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ref-rank {
   display: inline-grid;

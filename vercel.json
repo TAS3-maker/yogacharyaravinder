@@ -13,7 +13,7 @@
     { "source": "/api/:scope(auth|posts|categories|users|media|media-library|landing|admin-landing|razorpay-payment|razorpay-checkout|referrals)/:rest*", "destination": "/api/cms?__cms_path=:scope/:rest*" },
     { "source": "/admin{/}?", "destination": "/admin/index.html" },
     { "source": "/admin/posts/:id", "destination": "/admin/index.html" },
-    { "source": "/admin/:page(categories|users|account|landing)", "destination": "/admin/index.html" },
+    { "source": "/admin/:page(categories|users|account|landing|referrals)", "destination": "/admin/index.html" },
     { "source": "/admin/landing/:key", "destination": "/admin/index.html" }
   ],
   "headers": [

@@ -4,6 +4,7 @@ import { api, uploadImage, fmtDate } from './api.js';
 import Icon from '../components/Icon.jsx';
 import Editor from './Editor.jsx';
 import { LandingList, LandingEdit } from './Landing.jsx';
+import ReferralWinners from './ReferralWinners.jsx';
 
 // ---------- tiny router (/admin/...) ----------
 const usePath = () => {
@@ -38,13 +39,14 @@ export default function App() {
   if (m) page = <PostEdit id={m[1]} />;
   else if (path === '/categories') page = <Categories />;
   else if (path === '/landing' && user.role === 'admin') page = <LandingList A={A} />;
+  else if (path === '/referrals' && user.role === 'admin') page = <ReferralWinners />;
   else if (path.startsWith('/landing/') && user.role === 'admin') page = <LandingEdit key={path} pageKey={path.slice(9)} A={A} toast={toast} />;
   else if (path === '/users' && user.role === 'admin') page = <Users me={user} />;
   else if (path === '/account') page = <Account user={user} />;
   else page = <Posts />;
 
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); go('/'); };
-  const nav = [['/', 'Blog posts'], ['/categories', 'Categories'], ...(user.role === 'admin' ? [['/landing', 'Landing pages'], ['/users', 'Users']] : []), ['/account', 'My account']];
+  const nav = [['/', 'Blog posts'], ['/categories', 'Categories'], ...(user.role === 'admin' ? [['/landing', 'Landing pages'], ['/referrals', 'Referral winners'], ['/users', 'Users']] : []), ['/account', 'My account']];
   return (
     <div className="shell">
       <aside className="side">
