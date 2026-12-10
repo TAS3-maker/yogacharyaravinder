@@ -12,7 +12,7 @@ export async function registerReferralCustomer(customerId) {
 
   await connect();
   const filter = { customerId };
-  const readCustomer = () => Customer.findOne(filter).select(pointsFields + ' -_id').lean();
+  const readCustomer = () => Customer.findOne(filter).select(pointsFields).lean();
   const existing = await readCustomer();
   if (existing) return { status: 200, customer: withPoints(existing) };
 

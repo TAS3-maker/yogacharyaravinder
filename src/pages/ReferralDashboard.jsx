@@ -120,7 +120,7 @@ export default function ReferralDashboard() {
             )}
           </div>
         </section>
-        <section className="ref-dashboard__board wrap wrap--lg" aria-labelledby="ref-leaderboard">
+        <section className="ref-dashboard__board wrap wrap--sm" aria-labelledby="ref-leaderboard">
           <div className="ref-dashboard__board-heading">
             <h2 id="ref-leaderboard" className="h2">{winnerIds.length ? 'Referral leaderboard' : 'Live leaderboard'}</h2>
             {winnerIds.length > 0 && <Pill>Official winners first</Pill>}
@@ -132,10 +132,18 @@ export default function ReferralDashboard() {
               </thead>
               <tbody>
                 {standings?.map(({ _id, name }, index) => (
-                  <tr key={_id}>
-                    <td><span className={prizes[index] ? `ref-rank ref-prize--${prizes[index].tone}` : 'ref-rank'}>{index + 1}</span></td>
+                  <tr key={_id} className={customer?._id === _id ? 'ref-dashboard__current-row' : undefined}>
+                    <td className="ref-dashboard__rank-cell">
+                      {prizes[index] ? (
+                        <span className={`ref-rank ref-rank--medal ref-prize--${prizes[index].tone}`}
+                          role="img" aria-label={prizes[index].place}>
+                          <Icon name="award" size={26} strokeWidth={1.5} />
+                        </span>
+                      ) : <span className="ref-rank">{index + 1}</span>}
+                    </td>
                     <th scope="row">
                       {name || 'Participant'}
+                      {customer?._id === _id && <span className="ref-dashboard__you">You</span>}
                       {winnerIds.includes(_id) && <small className="ref-dashboard__row-note">Official winner</small>}
                     </th>
                   </tr>
