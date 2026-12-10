@@ -36,16 +36,29 @@
   async function openAttributedCheckout(plan, release) {
     var attribution;
     var timer;
+    var ready = new AbortController();
     try {
       attribution = await Promise.race([
-        w.yrCheckoutAttribution?.(),
-        // Elysium may still be recording the touch, and each SDK request has an 8s timeout.
+        (async function () {
+          // A prerendered payment button can be clicked before the entry module runs.
+          if (!w.yrCheckoutAttribution && d.readyState !== 'complete') {
+            await new Promise(function (resolve) {
+              d.addEventListener('DOMContentLoaded', resolve, { once: true, signal: ready.signal });
+            });
+          }
+          if (!ready.signal.aborted) return w.yrCheckoutAttribution?.();
+        })(),
+        // The touch and checkout-session requests can each take up to 8 seconds.
         new Promise(function (resolve) { timer = setTimeout(resolve, 17000); }),
       ]);
     } finally {
       clearTimeout(timer);
+      ready.abort();
     }
-    if (!attribution?.token) return false;
+    if (!attribution?.token) {
+      console.warn('Elysium checkout token unavailable. Opening the Razorpay Payment Button.');
+      return false;
+    }
 
     var order = await Promise.all([
       fetch('/api/razorpay-checkout', {
@@ -64,6 +77,9 @@
       notes: { attribution_token: attribution.token },
       modal: { ondismiss: release },
       handler: function (payment) {
+        try {
+          w.sessionStorage.setItem('yr_checkout_token_' + payment.razorpay_payment_id, attribution.token);
+        } catch {}
         var query = new URLSearchParams({ plan: plan, razorpay_payment_id: payment.razorpay_payment_id });
         w.location.assign('/thank-you/?' + query);
       },

@@ -71,7 +71,7 @@ export function createApp() {
   r.post('/razorpay-checkout', wrap(async (req, res) => {
     const { page, plan, attribution_token: token } = req.body || {};
     if (typeof page !== 'string' || !Object.hasOwn(CMS_PAGES, page) || typeof plan !== 'string'
-      || typeof token !== 'string' || !/^[A-Za-z0-9_.-]{1,255}$/.test(token)) {
+      || typeof token !== 'string' || !/^[A-Za-z0-9_.~+/=-]{1,256}$/.test(token) || token.startsWith('tok_local_')) {
       return bad(res, 400, 'Invalid checkout details');
     }
     await connect();
