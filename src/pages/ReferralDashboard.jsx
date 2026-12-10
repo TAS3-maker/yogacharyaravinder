@@ -6,8 +6,8 @@ import { rememberReferralCustomer } from '../runtime/referrals.js';
 import { SITE } from '../site.config.js';
 
 export const meta = {
-  title: 'Referral Dashboard Preview | Yogacharya Ravinder',
-  description: 'A preview of the referral prizes and leaderboard.',
+  title: 'Referral Dashboard | Yogacharya Ravinder',
+  description: 'View referral prizes and the leaderboard.',
   fonts: ['instrument-sans', 'inter'],
 };
 
@@ -85,7 +85,6 @@ export default function ReferralDashboard() {
       <main id="main" className="ref-dashboard">
         <section className="ref-dashboard__hero" aria-labelledby="ref-title">
           <div className="wrap wrap--md center">
-            <Pill tone="orange">Referral program preview</Pill>
             <h1 id="ref-title" className="h1">Refer friends. <span>Win prizes.</span></h1>
             <p className="ref-dashboard__intro">Invite friends to join our yoga community and climb the referral leaderboard.</p>
             {customer && (
