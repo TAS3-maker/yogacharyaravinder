@@ -69,6 +69,16 @@ export function createApp() {
 
   const r = express.Router();
   r.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  r.post('/meta-purchase', wrap(async (req, res) => {
+    const { price, eventId } = req.body || {};
+    const amount = typeof price === 'string' ? Number(price) : NaN;
+    if (typeof price !== 'string' || !/^\d+(\.\d{1,2})?$/.test(price) || !Number.isFinite(amount) || amount <= 0
+      || typeof eventId !== 'string' || !/^thank_you_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(eventId)) {
+      return bad(res, 400, 'Invalid thank-you purchase details');
+    }
+    const sent = await sendMetaPurchase(req, { amount, currency: 'INR' }, Math.floor(Date.now() / 1000), eventId);
+    res.sendStatus(sent ? 204 : 503);
+  }));
   r.post('/razorpay-payment', wrap(async (req, res) => {
     const id = req.body?.id;
     if (typeof id !== 'string' || !/^pay_[A-Za-z0-9]{6,30}$/.test(id)) return bad(res, 400, 'Invalid payment id');

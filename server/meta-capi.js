@@ -18,7 +18,7 @@ export async function sendMetaPurchase(req, payment, createdAt, eventId) {
   const accessToken = process.env.META_CAPI_ACCESS_TOKEN?.trim();
   const testEventCode = process.env.META_CAPI_TEST_EVENT_CODE?.trim();
   const userAgent = req.get('user-agent');
-  if (!accessToken || !userAgent) return;
+  if (!accessToken || !userAgent) return false;
 
   const userData = { client_user_agent: userAgent };
   const ip = process.env.VERCEL === '1' ? req.get('x-vercel-forwarded-for') : req.socket.remoteAddress;
@@ -48,13 +48,13 @@ export async function sendMetaPurchase(req, payment, createdAt, eventId) {
       redirect: 'error',
     });
     const result = await response.json();
-    if (!response.ok || result.events_received !== 1) {
-      console.warn('Meta Purchase event was not accepted', {
-        status: response.status,
-        code: Number.isInteger(result.error?.code) ? result.error.code : undefined,
-      });
-    }
+    if (response.ok && result.events_received === 1) return true;
+    console.warn('Meta Purchase event was not accepted', {
+      status: response.status,
+      code: Number.isInteger(result.error?.code) ? result.error.code : undefined,
+    });
   } catch {
     console.warn('Meta Purchase event request failed');
   }
+  return false;
 }

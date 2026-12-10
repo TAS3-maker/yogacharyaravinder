@@ -32,6 +32,27 @@ function lastPlan() {
   return null;
 }
 
+function trackThankYouPurchase(price, amount) {
+  const { metaThankYouEventId, metaThankYouSent } = window.history.state || {};
+  const eventId = metaThankYouEventId || `thank_you_${crypto.randomUUID()}`;
+  if (!metaThankYouEventId) {
+    window.history.replaceState({ ...window.history.state, metaThankYouEventId: eventId }, '');
+  }
+  window.metaPixel?.purchase(amount, 'INR', eventId);
+  if (metaThankYouSent) return;
+
+  fetch('/api/meta-purchase', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ price, eventId }),
+    keepalive: true,
+  }).then((response) => {
+    if (response.ok && window.history.state?.metaThankYouEventId === eventId) {
+      window.history.replaceState({ ...window.history.state, metaThankYouSent: true }, '');
+    }
+  }).catch(() => {});
+}
+
 export default function ThankYou({ cms }) {
   const catalog = cms?.catalog || {}; // every plan's name + price, embedded at build time (and refreshed from /admin)
   // Filled after hydration (the prerendered HTML stays generic for every visitor)
@@ -71,6 +92,8 @@ export default function ThankYou({ cms }) {
           }
         })
         .catch(() => {});
+    } else if (displayAmount !== null) {
+      trackThankYouPurchase(price, displayAmount);
     }
   }, []);
 
