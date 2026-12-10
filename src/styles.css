@@ -950,9 +950,7 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 .ref-dashboard__table tbody tr { border-top: 1px solid var(--line); }
 .ref-dashboard__table tbody tr:first-child { background: #fffcf5; }
 .ref-dashboard__table th:first-child { width: 18%; }
-.ref-dashboard__table th:last-child, .ref-dashboard__table td:last-child { text-align: right; }
 .ref-dashboard__row-note { display: block; color: var(--green-xd); font-weight: 600; }
-.ref-dashboard__table td:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ref-rank {
   display: inline-grid;
   place-items: center;

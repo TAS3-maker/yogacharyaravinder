@@ -128,21 +128,20 @@ export default function ReferralDashboard() {
           <div className="ref-dashboard__table">
             <table aria-labelledby="ref-leaderboard">
               <thead>
-                <tr><th scope="col">{winnerIds.length ? 'Place' : 'Rank'}</th><th scope="col">Participant</th><th scope="col">Points</th></tr>
+                <tr><th scope="col">{winnerIds.length ? 'Place' : 'Rank'}</th><th scope="col">Participant</th></tr>
               </thead>
               <tbody>
-                {standings?.map(({ _id, name, refCount = 0, points }, index) => (
+                {standings?.map(({ _id, name }, index) => (
                   <tr key={_id}>
                     <td><span className={prizes[index] ? `ref-rank ref-prize--${prizes[index].tone}` : 'ref-rank'}>{index + 1}</span></td>
                     <th scope="row">
                       {name || 'Participant'}
                       {winnerIds.includes(_id) && <small className="ref-dashboard__row-note">Official winner</small>}
                     </th>
-                    <td>{points ?? refCount}</td>
                   </tr>
                 ))}
                 {!standings?.length && (
-                  <tr><td colSpan={3}><span role="status">
+                  <tr><td colSpan={2}><span role="status">
                     {boardError ? 'The leaderboard is unavailable right now.'
                       : standings ? 'No participants yet.' : 'Loading standings…'}
                   </span></td></tr>
