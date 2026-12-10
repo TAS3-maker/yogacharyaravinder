@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && npm run vercel-build",
   "outputDirectory": "dist",
   "functions": {
     "api/cms.js": { "includeFiles": "dist-vercel-ssr/**" }
@@ -10,7 +10,7 @@
   "rewrites": [
     { "source": "/blogs{/}?", "destination": "/api/cms?__blog_path=/" },
     { "source": "/blogs/:blogPath+{/}?", "destination": "/api/cms?__blog_path=:blogPath+" },
-    { "source": "/api/:scope(auth|posts|categories|users|media|media-library|landing|admin-landing|razorpay-payment|razorpay-checkout)/:rest*", "destination": "/api/cms?__cms_path=:scope/:rest*" },
+    { "source": "/api/:scope(auth|posts|categories|users|media|media-library|landing|admin-landing|razorpay-payment|razorpay-checkout|referrals)/:rest*", "destination": "/api/cms?__cms_path=:scope/:rest*" },
     { "source": "/admin{/}?", "destination": "/admin/index.html" },
     { "source": "/admin/posts/:id", "destination": "/admin/index.html" },
     { "source": "/admin/:page(categories|users|account|landing)", "destination": "/admin/index.html" },

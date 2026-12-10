@@ -1,6 +1,7 @@
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { pages } from './pages/index.js';
 import { checkoutAttributionToken, startAttribution } from './runtime/attribution.js';
+import { isReferralId, REFERRAL_STORAGE_KEY } from './runtime/referrals.js';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -12,6 +13,12 @@ let cms;
 try { cms = JSON.parse(document.getElementById('cms-data')?.textContent || 'null') || undefined; } catch {}
 
 if (page) {
+  if (key === 'home') {
+    const ids = new URLSearchParams(window.location.search).getAll('refById');
+    if (ids.length === 1 && isReferralId(ids[0])) {
+      try { localStorage.setItem(REFERRAL_STORAGE_KEY, ids[0]); } catch {}
+    }
+  }
   if (page.cms && key !== 'thank-you') {
     const touch = startAttribution();
     window.yrCheckoutAttribution = async () => ({ page: page.cms, token: await checkoutAttributionToken(touch) });

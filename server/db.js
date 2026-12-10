@@ -67,6 +67,14 @@ export const Category = models.Category || model('Category', CategorySchema);
 export const Post = models.Post || model('Post', PostSchema);
 export const LoginAttempt = models.LoginAttempt || model('LoginAttempt', LoginAttemptSchema);
 export const Landing = models.Landing || model('Landing', LandingSchema);
+const CustomerSchema = new Schema({
+  customerId: { type: String, required: true, unique: true },
+  name: { type: String, default: '' },
+  refCount: { type: Number, default: 0 },
+  referralPaymentIds: { type: [String], default: undefined },
+});
+CustomerSchema.index({ referralPaymentIds: 1 }, { unique: true, sparse: true });
+export const Customer = models.Customer || model('Customer', CustomerSchema);
 
 export const slugify = (s = '') =>
   s.toString().normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()

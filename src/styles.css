@@ -921,7 +921,8 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
   .ref-dashboard__prizes .ref-prize--bronze { grid-column: 3; grid-row: 1; }
 }
 .ref-dashboard__refer { margin-top: 26px; }
-.ref-dashboard__refer summary { list-style: none; cursor: pointer; background: var(--green-d); border-color: var(--green-d); }
+.ref-dashboard__refer .btn { background: var(--green-d); border-color: var(--green-d); }
+.ref-dashboard__refer summary { list-style: none; cursor: pointer; }
 .ref-dashboard__refer summary::-webkit-details-marker { display: none; }
 .ref-dashboard__refer p { margin-top: 12px; color: var(--muted-3); font-size: 14px; }
 .ref-dashboard__board { padding-top: 44px; padding-bottom: 64px; }

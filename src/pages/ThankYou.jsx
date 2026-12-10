@@ -9,6 +9,7 @@ import SiteHeader from '../components/SiteHeader.jsx';
 import { Footer, WhatsAppFab } from '../components/Layout.jsx';
 import { inr } from '../data/cms-apply.js';
 import { recordAttributedPayment } from '../runtime/attribution.js';
+import { isReferralId, REFERRAL_STORAGE_KEY } from '../runtime/referrals.js';
 
 export const meta = {
   title: 'Thank You - yogacharyaravinder.com',
@@ -64,6 +65,17 @@ export default function ThankYou({ cms }) {
           if (p.id === id) {
             if (displayAmount === null && p.status === 'captured') window.metaPixel?.purchase(p.amount);
             void recordAttributedPayment(p);
+            if (p.status === 'captured') {
+              let refById;
+              try { refById = localStorage.getItem(REFERRAL_STORAGE_KEY); } catch {}
+              if (isReferralId(refById)) {
+                return fetch('/api/referrals/credit', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ refById, paymentId: id }),
+                });
+              }
+            }
           }
         })
         .catch(() => {});

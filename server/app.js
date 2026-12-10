@@ -10,6 +10,7 @@ import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
 import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
+import { creditReferral, registerReferralCustomer, referralLeaderboard } from './referrals.js';
 
 const COOKIE = 'yr_admin';
 const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -76,6 +77,15 @@ export function createApp() {
     await connect();
     const { status, body } = await razorpayCheckout(page, plan, token);
     res.status(status).json(body);
+  }));
+  r.post('/referrals/register', wrap(async (req, res) => {
+    res.sendStatus(await registerReferralCustomer(req.body?.refId));
+  }));
+  r.post('/referrals/credit', wrap(async (req, res) => {
+    res.sendStatus(await creditReferral(req.body?.refById, req.body?.paymentId));
+  }));
+  r.get('/referrals/leaderboard', wrap(async (_req, res) => {
+    res.json({ standings: await referralLeaderboard() });
   }));
   r.use(csrf);
   // Public: images uploaded through the CMS (used by the editor preview and by the site build)
