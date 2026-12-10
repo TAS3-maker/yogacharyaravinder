@@ -10,7 +10,7 @@ import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
 import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
-import { creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, setReferralPointsAdjustment } from './referrals.js';
+import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, setReferralPointsAdjustment } from './referrals.js';
 
 const COOKIE = 'yr_admin';
 const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -100,6 +100,25 @@ export function createApp() {
   }));
 
   r.use(wrap(async (req, res, next) => { await connect(); next(); }));
+
+  r.get('/referrals/customers', auth('admin'), wrap(async (_req, res) => {
+    res.json(await referralLeaderboard({ includeContactIds: true }));
+  }));
+
+  r.post('/referrals/customers', auth('admin'), wrap(async (req, res) => {
+    const submittedId = req.body?.customerId;
+    const customerId = typeof submittedId === 'string' ? submittedId.trim() : submittedId;
+    if (customerId == null || customerId === '') {
+      const customer = await addManualReferralParticipant(req.body?.name);
+      if (!customer) return bad(res, 400, 'Enter a participant name of up to 120 characters.');
+      return res.status(201).json({ customer, created: true });
+    }
+    const { status, customer, created } = await registerReferralCustomer(customerId);
+    if (status === 400) return bad(res, status, 'Enter a valid HighLevel contact ID.');
+    if (status === 404) return bad(res, status, 'Contact not found for this location.');
+    if (!customer) return bad(res, status, 'Registration is unavailable right now.');
+    res.status(created ? 201 : 200).json({ customer: { ...customer, customerId }, created: !!created });
+  }));
 
   r.put('/referrals/points', auth('admin'), wrap(async (req, res) => {
     const { customer, status, error } = await setReferralPointsAdjustment(req.body?.id, req.body?.adjustment);

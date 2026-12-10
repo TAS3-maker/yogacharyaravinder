@@ -61,6 +61,10 @@ label input, label textarea { margin-top: 5px; }
 .tbl:not(.tbl--static) tbody tr:hover { background: #fafcfb; }
 .tbl td a { font-weight: 600; color: var(--ink); }
 .tbl td input { margin-bottom: 6px; }
+.referral-customers { overflow-x: auto; }
+.referral-admin-cards { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.referral-admin-cards > .card { flex: 1 1 280px; min-width: 0; margin-bottom: 0; }
+.referral-admin-cards > .card h2 { margin-top: 0; font-size: 18px; }
 .category-picker__header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .category-picker__header h3 { margin: 0 auto 0 0; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
 .category-picker__count { color: var(--g-d); background: var(--g-l); padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }

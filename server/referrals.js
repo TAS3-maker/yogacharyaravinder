@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { connect, Customer, ReferralResults } from './db.js';
 import { isReferralId, isReferralVisitId } from '../src/runtime/referrals.js';
 
@@ -41,19 +42,31 @@ export async function registerReferralCustomer(customerId) {
 
   // Wait for the unique index before accepting concurrent upserts.
   await Customer.init();
+  let created = false;
   try {
-    await Customer.updateOne(filter, { $setOnInsert: { name, refCount: 0 } }, { upsert: true });
+    const result = await Customer.updateOne(filter, { $setOnInsert: { name, refCount: 0 } }, { upsert: true });
+    created = result.upsertedCount > 0;
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.customerId) throw error;
   }
   const customer = await readCustomer();
-  return customer ? { status: 200, customer: withPoints(customer) } : { status: 404 };
+  return customer ? { status: 200, customer: withPoints(customer), created } : { status: 404 };
 }
 
-export async function referralLeaderboard() {
+export async function addManualReferralParticipant(name) {
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  if (!trimmedName || trimmedName.length > 120) return null;
+
+  await Customer.init();
+  const customerId = randomUUID();
+  const { _id, refCount } = await Customer.create({ customerId, name: trimmedName, manual: true });
+  return withPoints({ _id, customerId, name: trimmedName, refCount, manual: true });
+}
+
+export async function referralLeaderboard({ includeContactIds = false } = {}) {
   await connect();
   const [customers, results] = await Promise.all([
-    Customer.find().sort({ _id: 1 }).select(pointsFields).lean(),
+    Customer.find().sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
     ReferralResults.findById('current').lean(),
   ]);
   const standings = customers.map(withPoints).sort((a, b) => b.points - a.points);
