@@ -69,6 +69,7 @@ export const LoginAttempt = models.LoginAttempt || model('LoginAttempt', LoginAt
 export const Landing = models.Landing || model('Landing', LandingSchema);
 const CustomerSchema = new Schema({
   customerId: { type: String, required: true, unique: true },
+  removedAt: Date,
   manual: { type: Boolean, default: false },
   name: { type: String, default: '' },
   refCount: { type: Number, default: 0 },

@@ -3,6 +3,7 @@ import { connect, Customer, ReferralResults } from './db.js';
 import { isReferralId, isReferralVisitId } from '../src/runtime/referrals.js';
 
 const pointsFields = 'name refCount pointsAdjustment';
+const activeParticipant = { removedAt: null };
 const withPoints = (customer) => ({
   ...customer,
   points: Math.max(0, (customer.refCount ?? 0) + (customer.pointsAdjustment ?? 0)),
@@ -13,8 +14,21 @@ export async function registerReferralCustomer(customerId) {
 
   await connect();
   const filter = { customerId };
-  const readCustomer = () => Customer.findOne(filter).select(pointsFields).lean();
+  const readCustomer = () => Customer.findOne(filter).select(pointsFields + ' removedAt').lean();
   const existing = await readCustomer();
+  if (existing?.removedAt) {
+    // Remove any archived placement before making this participant visible again.
+    await ReferralResults.updateOne({ _id: 'current', winnerIds: String(existing._id) }, { $set: { winnerIds: [] } });
+    const restored = await Customer.findOneAndUpdate(
+      { ...filter, removedAt: existing.removedAt },
+      { $unset: { removedAt: 1 } },
+      { new: true },
+    ).select(pointsFields).lean();
+    const customer = restored ?? await readCustomer();
+    return customer && !customer.removedAt
+      ? { status: 200, customer: withPoints(customer), restored: !!restored }
+      : { status: 404 };
+  }
   if (existing) return { status: 200, customer: withPoints(existing) };
 
   const { GHL_API_KEY, LOCATION_ID } = process.env;
@@ -50,7 +64,7 @@ export async function registerReferralCustomer(customerId) {
     if (error.code !== 11000 || !error.keyPattern?.customerId) throw error;
   }
   const customer = await readCustomer();
-  return customer ? { status: 200, customer: withPoints(customer), created } : { status: 404 };
+  return customer && !customer.removedAt ? { status: 200, customer: withPoints(customer), created } : { status: 404 };
 }
 
 export async function addManualReferralParticipant(name) {
@@ -66,7 +80,7 @@ export async function addManualReferralParticipant(name) {
 export async function referralLeaderboard({ includeContactIds = false } = {}) {
   await connect();
   const [customers, results] = await Promise.all([
-    Customer.find().sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
+    Customer.find(activeParticipant).sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
     ReferralResults.findById('current').lean(),
   ]);
   const standings = customers.map(withPoints).sort((a, b) => b.points - a.points);
@@ -80,11 +94,17 @@ export async function referralLeaderboard({ includeContactIds = false } = {}) {
   return { standings: [...winners, ...participants.values()], winnerIds };
 }
 
+export async function removeReferralParticipant(id) {
+  if (!/^[0-9a-f]{24}$/.test(id)) return 400;
+  const result = await Customer.updateOne({ _id: id, ...activeParticipant }, { $set: { removedAt: new Date() } });
+  return result.matchedCount ? 204 : 404;
+}
+
 export async function setReferralPointsAdjustment(id, adjustment) {
   if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id) || !Number.isSafeInteger(adjustment)) {
     return { status: 400, error: 'Select a participant and enter a whole-number adjustment.' };
   }
-  const customer = await Customer.findByIdAndUpdate(id, { $set: { pointsAdjustment: adjustment } }, { new: true })
+  const customer = await Customer.findOneAndUpdate({ _id: id, ...activeParticipant }, { $set: { pointsAdjustment: adjustment } }, { new: true })
     .select(pointsFields).lean();
   return customer ? { customer: withPoints(customer) } : { status: 404, error: 'Participant not found.' };
 }
@@ -95,7 +115,7 @@ export async function publishReferralResults(winnerIds, userId) {
     || new Set(winnerIds).size !== winnerIds.length) {
     return 'Select three different participants for first, second, and third place.';
   }
-  if (winnerIds.length && await Customer.countDocuments({ _id: { $in: winnerIds } }) !== winnerIds.length) {
+  if (winnerIds.length && await Customer.countDocuments({ _id: { $in: winnerIds }, ...activeParticipant }) !== winnerIds.length) {
     return 'A selected participant is no longer available. Reload the page and try again.';
   }
   await ReferralResults.updateOne({ _id: 'current' }, { $set: { winnerIds, updatedBy: String(userId) } }, { upsert: true });
@@ -106,11 +126,11 @@ export async function creditReferral(customerId, visitId) {
   if (!isReferralId(customerId) || !isReferralVisitId(visitId)) return 400;
 
   await connect();
-  if (!await Customer.exists({ customerId })) return 404;
+  if (!await Customer.exists({ customerId, ...activeParticipant })) return 404;
   await Customer.init();
   try {
     await Customer.updateOne(
-      { customerId, referralVisitIds: { $ne: visitId } },
+      { customerId, ...activeParticipant, referralVisitIds: { $ne: visitId } },
       { $addToSet: { referralVisitIds: visitId }, $inc: { refCount: 1 } },
     );
   } catch (error) {

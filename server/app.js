@@ -11,7 +11,7 @@ import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
 import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
 import { metaPurchaseEventId, sendMetaPurchase } from './meta-capi.js';
-import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, setReferralPointsAdjustment } from './referrals.js';
+import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, removeReferralParticipant, setReferralPointsAdjustment } from './referrals.js';
 
 const COOKIE = 'yr_admin';
 const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -135,11 +135,18 @@ export function createApp() {
       if (!customer) return bad(res, 400, 'Enter a participant name of up to 120 characters.');
       return res.status(201).json({ customer, created: true });
     }
-    const { status, customer, created } = await registerReferralCustomer(customerId);
+    const { status, customer, created, restored } = await registerReferralCustomer(customerId);
     if (status === 400) return bad(res, status, 'Enter a valid HighLevel contact ID.');
     if (status === 404) return bad(res, status, 'Contact not found for this location.');
     if (!customer) return bad(res, status, 'Registration is unavailable right now.');
-    res.status(created ? 201 : 200).json({ customer: { ...customer, customerId }, created: !!created });
+    res.status(created ? 201 : 200).json({ customer: { ...customer, customerId }, created: !!created, restored: !!restored });
+  }));
+
+  r.delete('/referrals/customers/:id', auth('admin'), wrap(async (req, res) => {
+    const status = await removeReferralParticipant(req.params.id);
+    if (status === 400) return bad(res, status, 'Invalid participant ID.');
+    if (status === 404) return bad(res, status, 'Participant not found.');
+    res.sendStatus(status);
   }));
 
   r.put('/referrals/points', auth('admin'), wrap(async (req, res) => {

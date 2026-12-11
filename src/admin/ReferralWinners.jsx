@@ -40,14 +40,14 @@ export default function ReferralWinners() {
     }
     setBusy(true);
     try {
-      const { customer, created } = await api('/referrals/customers', {
+      const { customer, created, restored } = await api('/referrals/customers', {
         method: 'POST', body: customerId ? { customerId } : { name },
       });
       setParticipants((list) => list.some(({ _id }) => _id === customer._id)
         ? list.map((participant) => participant._id === customer._id ? customer : participant)
         : [...list, customer]);
       form.reset();
-      setMessage(created ? 'Participant added.' : 'This contact is already registered.');
+      setMessage(created || restored ? 'Participant added.' : 'This contact is already registered.');
     } catch (error) {
       setError(error.message);
     } finally {
@@ -91,6 +91,29 @@ export default function ReferralWinners() {
 
   const canPublish = selection.every(Boolean) && new Set(selection).size === places.length;
   const pointsCustomer = participants?.find(({ _id }) => _id === pointsId);
+
+  const removeParticipant = async (id, name) => {
+    if (busy) return;
+    const isWinner = published.includes(id);
+    const warning = isWinner ? ' This also takes the published winners off the leaderboard until you publish a new set.' : '';
+    if (!window.confirm(`Remove ${name || 'this participant'} from the referral dashboard? They can rejoin by reopening their personal link.${warning}`)) return;
+
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await api('/referrals/customers/' + id, { method: 'DELETE' });
+      setParticipants((list) => list.filter(({ _id }) => _id !== id));
+      setSelection((current) => current.map((selected) => selected === id ? '' : selected));
+      if (pointsId === id) setPointsId('');
+      if (isWinner) setPublished([]);
+      setMessage('Participant removed.');
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
@@ -177,7 +200,7 @@ export default function ReferralWinners() {
           {participants.length === 0 ? <p className="muted">No participants have registered yet.</p> : (
             <div className="card referral-customers">
               <table className="tbl tbl--static" aria-labelledby="referral-customers">
-                <thead><tr><th scope="col">Name</th><th scope="col">Contact ID</th><th scope="col">Referrals</th><th scope="col">Points</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col">Contact ID</th><th scope="col">Referrals</th><th scope="col">Points</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
                   {participants.map(({ _id, name, customerId, manual, refCount, points }) => (
                     <tr key={_id}>
@@ -185,6 +208,8 @@ export default function ReferralWinners() {
                       <td>{manual ? 'Manual participant' : <code>{customerId || '—'}</code>}</td>
                       <td>{refCount ?? 0}</td>
                       <td>{points}</td>
+                      <td><button type="button" className="linkbtn danger" disabled={busy}
+                        aria-label={`Remove ${name || 'participant'}`} onClick={() => removeParticipant(_id, name)}>Remove</button></td>
                     </tr>
                   ))}
                 </tbody>
