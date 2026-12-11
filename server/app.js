@@ -106,11 +106,11 @@ export function createApp() {
     res.json({ customer });
   }));
   r.post('/referrals/credit', wrap(async (req, res) => {
-    res.sendStatus(await creditReferral(req.body?.refById, req.body?.visitId));
+    res.sendStatus(await creditReferral(req.body?.refById, req.body?.visitId, req.body?.stage));
   }));
   r.get('/referrals/leaderboard', wrap(async (_req, res) => {
     const { standings, winnerIds } = await referralLeaderboard();
-    res.json({ standings: standings.map(({ _id, name }) => ({ _id, name })), winnerIds });
+    res.json({ standings: standings.map(({ _id, name, pointsRank }) => ({ _id, name, pointsRank })), winnerIds });
   }));
   r.use(csrf);
   // Public: images uploaded through the CMS (used by the editor preview and by the site build)

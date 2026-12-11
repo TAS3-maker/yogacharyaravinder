@@ -58,9 +58,10 @@ export default function ThankYou({ cms }) {
   // Filled after hydration (the prerendered HTML stays generic for every visitor)
   const [checkout, setCheckout] = useState(null);
   const [payment, setPayment] = useState(null);
+  const [referralCredited, setReferralCredited] = useState(false);
 
   useEffect(() => {
-    void submitReferral();
+    submitReferral().then((credited) => { if (credited) setReferralCredited(true); });
     const q = new URLSearchParams(location.search);
     const price = q.get('data-price')?.trim() || '';
     const amount = Number(price);
@@ -137,6 +138,7 @@ export default function ThankYou({ cms }) {
           </p>
           <p>Take a moment to breathe deeply — you’ve just taken a beautiful step toward a healthier, more balanced life.</p>
           {info?.id && <p className="tyk__ref">Payment ID: {info.id}</p>}
+          {referralCredited && <p className="tyk__ref" role="status">Your visit helped a friend earn referral points.</p>}
         </article>
       </main>
       <Footer links={LINKS} credit />

@@ -38,21 +38,31 @@ export function captureReferral(search) {
   try {
     if (isSelfReferral(ids[0])) return;
     if (readReferral()?.refById !== ids[0]) saveReferral(ids[0]);
+    void submitReferral('home');
   } catch {}
 }
 
-export async function submitReferral() {
+export async function submitReferral(stage = 'thank-you') {
   try {
     let referral = readReferral();
     if (!referral || referral.credited === true || isSelfReferral(referral.refById)) return;
+    if (stage === 'home' && referral.homeCredited === true) return;
     if (!referral.visitId) referral = saveReferral(referral.refById);
     const response = await fetch('/api/referrals/credit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refById: referral.refById, visitId: referral.visitId }),
+      body: JSON.stringify({ refById: referral.refById, visitId: referral.visitId, stage }),
+      keepalive: true,
     });
-    if (response.ok && readReferral()?.visitId === referral.visitId) {
-      localStorage.setItem(REFERRAL_STORAGE_KEY, JSON.stringify({ ...referral, credited: true }));
+    if (!response.ok) return;
+    const current = readReferral();
+    if (current?.visitId === referral.visitId) {
+      localStorage.setItem(REFERRAL_STORAGE_KEY, JSON.stringify({
+        ...current,
+        homeCredited: true,
+        credited: current.credited === true || stage === 'thank-you',
+      }));
     }
+    return true;
   } catch {}
 }

@@ -88,7 +88,7 @@ export default function ReferralDashboard() {
     return () => controller.abort();
   }, []);
 
-  const rank = customer && standings ? standings.findIndex(({ _id }) => _id === customer._id) + 1 : 0;
+  const rank = standings?.find(({ _id }) => _id === customer?._id)?.pointsRank;
   const pageCount = Math.ceil((standings?.length ?? 0) / participantsPerPage);
   const pageOffset = (page - 1) * participantsPerPage;
   const visibleStandings = standings?.slice(pageOffset, pageOffset + participantsPerPage);
@@ -114,6 +114,10 @@ export default function ReferralDashboard() {
             <div>
               <h1 id="ref-title">Refer friends.<br /><span>Win prizes.</span></h1>
               <p className="ref-dashboard__intro">Invite friends to our live yoga classes and earn referral points.</p>
+              <ul className="ref-dashboard__scoring" aria-label="How referral points are earned">
+                <li><strong>1 point</strong> for a homepage visit</li>
+                <li><strong>2 points total</strong> if your friend makes a purchase</li>
+              </ul>
             </div>
             <section className="ref-dashboard__share" aria-labelledby="ref-share-heading">
               <h2 id="ref-share-heading">Your referral link</h2>
@@ -139,8 +143,9 @@ export default function ReferralDashboard() {
             <div className="wrap wrap--md">
               <dl className="ref-dashboard__profile">
                 <div className="ref-dashboard__profile-name"><dt>Your name</dt><dd>{customer.name || 'Participant'}</dd></div>
+                <div><dt>Visit points</dt><dd>{customer.homepageVisits ?? 0}</dd></div>
                 <div><dt>Referral points</dt><dd>{customer.points ?? customer.refCount ?? 0}</dd></div>
-                <div><dt>Current rank</dt><dd aria-label={rank ? `Rank ${rank}` : undefined}>{rank ? `#${rank}` : '—'}</dd></div>
+                <div><dt>Points rank</dt><dd>{rank ? `#${rank}` : '—'}</dd></div>
               </dl>
             </div>
           )}

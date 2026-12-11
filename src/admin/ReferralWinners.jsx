@@ -158,7 +158,7 @@ export default function ReferralWinners() {
                 <input key={pointsId} name="adjustment" type="number" step="1" required disabled={busy}
                   defaultValue={pointsCustomer.pointsAdjustment ?? 0} />
                 <small className="muted block">
-                  Added to {pointsCustomer.refCount ?? 0} earned referrals. Use a negative number to subtract points or 0 to reset. The minimum total is 0.
+                  Added to {pointsCustomer.refCount ?? 0} earned points. Use a negative number to subtract points or 0 to reset. The minimum total is 0.
                 </small>
               </label>
             )}
@@ -200,7 +200,7 @@ export default function ReferralWinners() {
           {participants.length === 0 ? <p className="muted">No participants have registered yet.</p> : (
             <div className="card referral-customers">
               <table className="tbl tbl--static" aria-labelledby="referral-customers">
-                <thead><tr><th scope="col">Name</th><th scope="col">Contact ID</th><th scope="col">Referrals</th><th scope="col">Points</th><th scope="col">Actions</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col">Contact ID</th><th scope="col">Earned points</th><th scope="col">Total points</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
                   {participants.map(({ _id, name, customerId, manual, refCount, points }) => (
                     <tr key={_id}>

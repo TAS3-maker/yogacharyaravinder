@@ -3,10 +3,16 @@ import { connect, Customer, ReferralResults } from './db.js';
 import { isReferralId, isReferralVisitId } from '../src/runtime/referrals.js';
 
 const pointsFields = 'name refCount pointsAdjustment';
+const registrationFields = pointsFields + ' removedAt referralVisitIds';
+const homeVisitPrefix = 'home:';
 const activeParticipant = { removedAt: null };
 const withPoints = (customer) => ({
   ...customer,
   points: Math.max(0, (customer.refCount ?? 0) + (customer.pointsAdjustment ?? 0)),
+});
+const withVisitCount = ({ referralVisitIds = [], removedAt, ...customer }) => ({
+  ...withPoints(customer),
+  homepageVisits: referralVisitIds.filter((id) => id.startsWith(homeVisitPrefix)).length,
 });
 
 export async function registerReferralCustomer(customerId) {
@@ -14,7 +20,7 @@ export async function registerReferralCustomer(customerId) {
 
   await connect();
   const filter = { customerId };
-  const readCustomer = () => Customer.findOne(filter).select(pointsFields + ' removedAt').lean();
+  const readCustomer = () => Customer.findOne(filter).select(registrationFields).lean();
   const existing = await readCustomer();
   if (existing?.removedAt) {
     // Remove any archived placement before making this participant visible again.
@@ -23,13 +29,13 @@ export async function registerReferralCustomer(customerId) {
       { ...filter, removedAt: existing.removedAt },
       { $unset: { removedAt: 1 } },
       { new: true },
-    ).select(pointsFields).lean();
+    ).select(registrationFields).lean();
     const customer = restored ?? await readCustomer();
     return customer && !customer.removedAt
-      ? { status: 200, customer: withPoints(customer), restored: !!restored }
+      ? { status: 200, customer: withVisitCount(customer), restored: !!restored }
       : { status: 404 };
   }
-  if (existing) return { status: 200, customer: withPoints(existing) };
+  if (existing) return { status: 200, customer: withVisitCount(existing) };
 
   const { GHL_API_KEY, LOCATION_ID } = process.env;
   if (!GHL_API_KEY || !LOCATION_ID) return { status: 503 };
@@ -64,7 +70,7 @@ export async function registerReferralCustomer(customerId) {
     if (error.code !== 11000 || !error.keyPattern?.customerId) throw error;
   }
   const customer = await readCustomer();
-  return customer && !customer.removedAt ? { status: 200, customer: withPoints(customer), created } : { status: 404 };
+  return customer && !customer.removedAt ? { status: 200, customer: withVisitCount(customer), created } : { status: 404 };
 }
 
 export async function addManualReferralParticipant(name) {
@@ -83,7 +89,9 @@ export async function referralLeaderboard({ includeContactIds = false } = {}) {
     Customer.find(activeParticipant).sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
     ReferralResults.findById('current').lean(),
   ]);
-  const standings = customers.map(withPoints).sort((a, b) => b.points - a.points);
+  const standings = customers.map(withPoints)
+    .sort((a, b) => b.points - a.points)
+    .map((participant, index) => ({ ...participant, pointsRank: index + 1 }));
   const winnerIds = results?.winnerIds ?? [];
   if (winnerIds.length === 0) return { standings, winnerIds };
 
@@ -122,16 +130,26 @@ export async function publishReferralResults(winnerIds, userId) {
   return null;
 }
 
-export async function creditReferral(customerId, visitId) {
-  if (!isReferralId(customerId) || !isReferralVisitId(visitId)) return 400;
+export async function creditReferral(customerId, visitId, stage = 'thank-you') {
+  if (!isReferralId(customerId) || !isReferralVisitId(visitId) || !['home', 'thank-you'].includes(stage)) return 400;
 
   await connect();
   if (!await Customer.exists({ customerId, ...activeParticipant })) return 404;
   await Customer.init();
+  const homeId = homeVisitPrefix + visitId;
+  const homeOnly = stage === 'home';
+  const existingIds = { $ifNull: ['$referralVisitIds', []] };
+  const earnedIds = homeOnly ? [homeId] : [homeId, visitId];
+  // The original visit ID still marks completion, including credits from before homepage tracking.
+  const increment = homeOnly ? 1 : { $cond: [{ $in: [homeId, existingIds] }, 1, 2] };
   try {
     await Customer.updateOne(
-      { customerId, ...activeParticipant, referralVisitIds: { $ne: visitId } },
-      { $addToSet: { referralVisitIds: visitId }, $inc: { refCount: 1 } },
+      { customerId, ...activeParticipant, referralVisitIds: { $nin: homeOnly ? [homeId, visitId] : [visitId] } },
+      [{ $set: {
+        referralVisitIds: { $setUnion: [existingIds, earnedIds] },
+        refCount: { $add: [{ $ifNull: ['$refCount', 0] }, increment] },
+      } }],
+      { updatePipeline: true },
     );
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.referralVisitIds) throw error;
