@@ -219,15 +219,15 @@
 
   var checkoutPending = false;
   d.addEventListener('click', async function (e) {
-    var t = planOf(e.target);
-    if (!t) return;
+    var btn = e.target.closest?.('[data-pay]');
+    var plan = btn?.getAttribute('data-pay');
+    if (!plan) return;
     e.preventDefault();
     if (checkoutPending) return;
     checkoutPending = true;
     w.metaPixel?.initiateCheckout();
     // Remember the plan so /thank-you/ can show its name and price after Razorpay redirects back
     try { var v = JSON.stringify({ plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
-    var btn = t.btn;
     btn.setAttribute('aria-busy', 'true');
     function release() {
       checkoutPending = false;
