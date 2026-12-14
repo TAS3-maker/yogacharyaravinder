@@ -79,7 +79,11 @@
     + '.yrd__foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #eee;background:#fff}'
     + '.yrd__price{font-size:16px;font-weight:600;color:#1b1b1b;white-space:nowrap}'
     + '.yrd__go{flex:1;max-width:220px;height:46px;border:0;border-radius:8px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}'
-    + '.yrd__go[disabled]{opacity:.6;cursor:default}';
+    + '.yrd__go[disabled]{opacity:.6;cursor:default}'
+    + '.yrd__loading{display:flex;align-items:center;gap:12px;background:#fff;color:#1b1b1b;border-radius:8px;padding:16px 20px}'
+    + '.yrd__spinner{width:20px;height:20px;border:2px solid #d5d9de;border-top-color:#4a9a66;border-radius:50%;animation:yrd-spin .8s linear infinite}'
+    + '@keyframes yrd-spin{to{transform:rotate(360deg)}}'
+    + '@media(prefers-reduced-motion:reduce){.yrd__spinner{animation:none}}';
 
   // Price shown in the form footer: the admin's value embedded in the page (the server still decides the amount).
   function priceOf(plan) {
@@ -225,19 +229,29 @@
     e.preventDefault();
     if (checkoutPending) return;
     checkoutPending = true;
-    w.metaPixel?.initiateCheckout();
-    // Remember the plan so /thank-you/ can show its name and price after Razorpay redirects back
-    try { var v = JSON.stringify({ plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
     btn.setAttribute('aria-busy', 'true');
+    btn.setAttribute('aria-disabled', 'true');
     function release() {
       checkoutPending = false;
       btn.removeAttribute('aria-busy');
+      btn.removeAttribute('aria-disabled');
     }
     try {
+      w.metaPixel?.initiateCheckout();
+      // Remember the plan so /thank-you/ can show its name and price after Razorpay redirects back.
+      try { var v = JSON.stringify({ plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
       var attributionPending = startAttribution();
       var details = await askDetails(plan);
       if (!details) { release(); return; }
-      await openAttributedCheckout(plan, details, attributionPending, release);
+      var loading = d.createElement('div');
+      loading.className = 'yrd';
+      loading.innerHTML = '<div class="yrd__loading" role="status"><span class="yrd__spinner" aria-hidden="true"></span>Opening secure checkout…</div>';
+      d.body.appendChild(loading);
+      try {
+        await openAttributedCheckout(plan, details, attributionPending, release);
+      } finally {
+        loading.remove();
+      }
     } catch (error) {
       release();
       console.warn('Attributed Razorpay checkout unavailable', error);
