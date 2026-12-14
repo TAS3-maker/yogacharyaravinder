@@ -1,6 +1,6 @@
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { pages } from './pages/index.js';
-import { checkoutAttributionToken, startAttribution } from './runtime/attribution.js';
+import { checkoutAttributionToken, identifyVisitor, startAttribution } from './runtime/attribution.js';
 import { captureReferral } from './runtime/referrals.js';
 import './styles.css';
 
@@ -16,7 +16,8 @@ if (page) {
   if (key === 'home') captureReferral(window.location.search);
   if (page.cms && key !== 'thank-you') {
     const touch = startAttribution();
-    window.yrCheckoutAttribution = async () => ({ page: page.cms, token: await checkoutAttributionToken(touch) });
+    window.yrCheckoutAttribution = async () => ({ page: page.cms, token: await checkoutAttributionToken(touch).catch(() => undefined) });
+    window.yrIdentify = (details) => identifyVisitor(details);
   }
   const prerendered = !!root.firstElementChild;
   // Production: pages are pre-rendered HTML; only interactive ones hydrate.
