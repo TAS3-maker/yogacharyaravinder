@@ -134,7 +134,7 @@ export async function razorpayCheckout(page, plan, token, customer) {
       currency: 'INR',
       // Same details the Payment Button form collected; notes.name also feeds the Thank You page greeting.
       notes: {
-        ...(token ? { attribution_token: token } : {}),
+        attribution_token: token,
         name: customer.name,
         email: customer.email,
         whatsapp: '+91' + customer.phone,

@@ -100,13 +100,13 @@ export function createApp() {
       state: String(c.state ?? '').trim(),
     } : null;
     if (typeof page !== 'string' || !Object.hasOwn(CMS_PAGES, page) || typeof plan !== 'string'
-      || (token != null && !validToken)
+      || !validToken
       || !customer || customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customer.email)
       || !/^[6-9]\d{9}$/.test(customer.phone) || !INDIAN_STATES.includes(customer.state)) {
       return bad(res, 400, 'Invalid checkout details');
     }
     await connect();
-    const { status, body } = await razorpayCheckout(page, plan, validToken ? token : null, customer);
+    const { status, body } = await razorpayCheckout(page, plan, token, customer);
     res.status(status).json(body);
   }));
   r.post('/referrals/register', wrap(async (req, res) => {
