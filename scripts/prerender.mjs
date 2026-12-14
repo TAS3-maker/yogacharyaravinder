@@ -49,11 +49,9 @@ const cms = blogOnly ? { pages: {}, buttons: SITE.razorpay, source: 'not needed'
 if (!blogOnly) console.log(`Landing content: ${cms.source}`);
 const cmsScript = (data) => (data ? `<script type="application/json" id="cms-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : '');
 
-// 4) Razorpay payment buttons (tiny inline script; Razorpay itself loads only on intent).
-//    Button ids: /admin → Landing pages → Razorpay payment buttons (falls back to SITE.razorpay).
+// 4) Razorpay checkout script.
 const payScript = `<script>${fs.readFileSync(path.join(root, 'src/runtime/razorpay.js'), 'utf8')
-  .replace(/^\s*\/\/.*$/gm, '').replace(/\n\s*/g, '\n').trim()
-  .replace(/__PLANS__/g, JSON.stringify({ ...SITE.razorpay, ...cms.buttons }))}</script>`;
+  .replace(/^\s*\/\/.*$/gm, '').replace(/\n\s*/g, '\n').trim()}</script>`;
 
 function write(route, html, meta, pageKey, hydrate, data) {
   let out = template

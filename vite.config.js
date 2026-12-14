@@ -2,7 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import { pages } from './src/pages/index.js';
-import { SITE } from './src/site.config.js';
 
 const pageKeys = new Map(Object.entries(pages).map(([key, page]) => [page.path, key]));
 const pageKey = (url) => {
@@ -40,7 +39,7 @@ const devPage = () => ({
   },
   transformIndexHtml(html, ctx) {
     const key = pageKey(ctx.originalUrl || '/') || 'home';
-    const pay = fs.readFileSync('src/runtime/razorpay.js', 'utf8').replace(/__PLANS__/g, JSON.stringify(SITE.razorpay || {}));
+    const pay = fs.readFileSync('src/runtime/razorpay.js', 'utf8');
     return html.replace('<!--page-->', key).replace('<!--head-->', '<title>Dev preview</title>').replace('<!--pay-->', `<script>${pay}</script>`);
   },
 });

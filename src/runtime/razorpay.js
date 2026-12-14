@@ -1,9 +1,5 @@
-// Razorpay Payment Buttons: same buttons as the original site, but nothing loads until the visitor
-// shows intent (hover / touch / focus on a plan button), so PageSpeed is unaffected.
-// Inlined into every page by scripts/prerender.mjs (the plan map below is filled in from SITE.razorpay).
+// Inlined by the site build. Checkout loads when a customer selects a plan.
 (function (w, d) {
-  var PLANS = __PLANS__;
-  var SRC = 'https://checkout.razorpay.com/v1/payment-button.js';
   var checkoutScript;
 
   function loadCheckout() {
@@ -55,10 +51,7 @@
       clearTimeout(timer);
       ready.abort();
     }
-    if (!attribution?.token) {
-      console.warn('Elysium checkout token unavailable. Opening the Razorpay Payment Button.');
-      return false;
-    }
+    if (!attribution?.token) throw new Error('Elysium checkout token unavailable');
 
     var order = await Promise.all([
       fetch('/api/razorpay-checkout', {
@@ -85,84 +78,30 @@
       },
     }));
     checkout.open();
-    return true;
   }
-
-  // Hidden <div id="plan-container"><form id="plan-form"><script data-payment_button_id></form></div>,
-  // exactly the markup the live site's script builds.
-  function mount(plan) {
-    var id = plan + '-container';
-    var wrap = d.getElementById(id);
-    if (wrap) return wrap.querySelector('form');
-    wrap = d.createElement('div');
-    wrap.id = id;
-    wrap.setAttribute('aria-hidden', 'true');
-    wrap.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
-    var form = d.createElement('form');
-    form.id = plan + '-form';
-    var s = d.createElement('script');
-    s.src = SRC;
-    s.async = true;
-    s.setAttribute('data-payment_button_id', PLANS[plan]);
-    form.appendChild(s);
-    wrap.appendChild(form);
-    d.body.appendChild(wrap);
-    return form;
-  }
-
-  function planOf(el) {
-    var b = el && el.closest && el.closest('[data-pay]');
-    var p = b && b.getAttribute('data-pay');
-    return p && PLANS[p] ? { btn: b, plan: p } : null;
-  }
-
-  function warm(e) {
-    var t = planOf(e.target);
-    if (t) mount(t.plan);
-  }
-  d.addEventListener('pointerover', warm, { passive: true });
-  d.addEventListener('touchstart', warm, { passive: true });
-  d.addEventListener('focusin', warm);
 
   var checkoutPending = false;
   d.addEventListener('click', async function (e) {
-    var t = planOf(e.target);
-    if (!t) return;
+    var btn = e.target.closest?.('[data-pay]');
+    var plan = btn?.getAttribute('data-pay');
+    if (!plan) return;
     e.preventDefault();
     if (checkoutPending) return;
     checkoutPending = true;
     w.metaPixel?.initiateCheckout();
     // Remember the plan so /thank-you/ can show its name and price after Razorpay redirects back
-    try { var v = JSON.stringify({ plan: t.plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
-    var btn = t.btn;
+    try { var v = JSON.stringify({ plan, t: Date.now() }); sessionStorage.setItem('yr_last_plan', v); localStorage.setItem('yr_last_plan', v); } catch (x) {}
     btn.setAttribute('aria-busy', 'true');
     function release() {
       checkoutPending = false;
       btn.removeAttribute('aria-busy');
     }
     try {
-      if (await openAttributedCheckout(t.plan, release)) return;
+      await openAttributedCheckout(plan, release);
     } catch (error) {
-      // The original Payment Button is still available if checkout setup fails.
-      console.warn('Attributed Razorpay checkout unavailable. Opening the Payment Button.', error.message);
+      release();
+      console.warn('Attributed Razorpay checkout unavailable', error);
+      w.alert('Checkout could not start. Please try again.');
     }
-    var form = mount(t.plan);
-    var tries = 0;
-    var iv = setInterval(function () {
-      var rz = form.querySelector('.razorpay-payment-button a, .razorpay-payment-button button');
-      if (rz) {
-        clearInterval(iv);
-        release();
-        rz.click();
-        return;
-      }
-      if (++tries > 80) {
-        // Razorpay didn't load (blocked / offline): fall back to the button's own link (WhatsApp)
-        clearInterval(iv);
-        release();
-        var href = btn.getAttribute('href');
-        if (href && href.charAt(0) !== '#') w.open(href, '_blank', 'noopener');
-      }
-    }, 100);
   });
 })(window, document);
