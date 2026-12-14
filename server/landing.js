@@ -109,7 +109,15 @@ export async function seedLanding({ reset = false } = {}) {
   return done;
 }
 
-export async function razorpayCheckout(page, plan, token) {
+// States and union territories accepted by the checkout details form (src/runtime/razorpay.js keeps the same list).
+export const INDIAN_STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh',
+  'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
+  'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra',
+  'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+
+/** customer = { name, email, phone (10 digits), state }, validated by the route. */
+export async function razorpayCheckout(page, plan, token, customer) {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
   if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return { status: 503, body: { error: 'Razorpay keys not set' } };
   const content = await landingPayload(page, undefined, { posts: false });
@@ -121,7 +129,19 @@ export async function razorpayCheckout(page, plan, token) {
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ amount, currency: 'INR', notes: { attribution_token: token } }),
+    body: JSON.stringify({
+      amount,
+      currency: 'INR',
+      // Same details the Payment Button form collected; notes.name also feeds the Thank You page greeting.
+      notes: {
+        ...(token ? { attribution_token: token } : {}),
+        name: customer.name,
+        email: customer.email,
+        whatsapp: '+91' + customer.phone,
+        state: customer.state,
+        plan,
+      },
+    }),
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) return { status: 502, body: { error: 'Could not create Razorpay order' } };
