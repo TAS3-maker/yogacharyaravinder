@@ -8,7 +8,7 @@ import { MAX_IMAGE_BYTES } from '../src/media-limits.js';
 import crypto from 'node:crypto';
 import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
-import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment } from './landing.js';
+import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment, INDIAN_STATES } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
 import { metaPurchaseEventId, sendMetaPurchase } from './meta-capi.js';
 import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, removeReferralParticipant, setReferralPointsAdjustment } from './referrals.js';
@@ -90,13 +90,23 @@ export function createApp() {
     res.json({ ...body, metaEventId });
   }));
   r.post('/razorpay-checkout', wrap(async (req, res) => {
-    const { page, plan, attribution_token: token } = req.body || {};
+    const { page, plan, attribution_token: token, customer: c } = req.body || {};
+    // The attribution token is optional: a checkout still works (unattributed) if the attribution API is down.
+    const validToken = typeof token === 'string' && /^[A-Za-z0-9_.~+/=-]{1,256}$/.test(token) && !token.startsWith('tok_local_');
+    const customer = c && typeof c === 'object' ? {
+      name: String(c.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80),
+      email: String(c.email ?? '').trim().toLowerCase().slice(0, 120),
+      phone: String(c.phone ?? '').replace(/\D/g, ''),
+      state: String(c.state ?? '').trim(),
+    } : null;
     if (typeof page !== 'string' || !Object.hasOwn(CMS_PAGES, page) || typeof plan !== 'string'
-      || typeof token !== 'string' || !/^[A-Za-z0-9_.~+/=-]{1,256}$/.test(token) || token.startsWith('tok_local_')) {
+      || (token != null && !validToken)
+      || !customer || customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customer.email)
+      || !/^[6-9]\d{9}$/.test(customer.phone) || !INDIAN_STATES.includes(customer.state)) {
       return bad(res, 400, 'Invalid checkout details');
     }
     await connect();
-    const { status, body } = await razorpayCheckout(page, plan, token);
+    const { status, body } = await razorpayCheckout(page, plan, validToken ? token : null, customer);
     res.status(status).json(body);
   }));
   r.post('/referrals/register', wrap(async (req, res) => {
