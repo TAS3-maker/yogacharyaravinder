@@ -37,8 +37,15 @@ export async function checkoutAttributionToken(touch) {
   if (typeof token === 'string' && !token.startsWith('tok_local_')) return token;
 }
 
+// Links the current visitor to the buyer's email / phone (entered in the checkout details form).
+export async function identifyVisitor(details) {
+  const sdk = await loadAttribution();
+  await sdk?.identify(details).catch(() => {});
+}
+
 export async function recordAttributedPayment(payment) {
-  if (payment.status !== 'captured' || !Number.isFinite(payment.amount) || payment.amount <= 0) return;
+  // Razorpay reports "authorized" for a few seconds before auto-capture: both mean the visitor paid.
+  if (!['captured', 'authorized'].includes(payment.status) || !Number.isFinite(payment.amount) || payment.amount <= 0) return;
   let checkoutToken;
   try { checkoutToken = sessionStorage.getItem('yr_checkout_token_' + payment.id) || undefined; } catch {}
   const sdk = await loadAttribution();
