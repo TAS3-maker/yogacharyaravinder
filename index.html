@@ -16,7 +16,23 @@
       t.src=v;s=b.getElementsByTagName(e)[0];
       s.parentNode.insertBefore(t,s)}(window,document,'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '2340960359692317');
+      (function () {
+        var matching;
+        try {
+          var id = new URLSearchParams(location.search).get('razorpay_payment_id');
+          if (location.pathname.replace(/\/$/, '') === '/thank-you' && id) {
+            var key = 'yr_pixel_purchase_match';
+            var buyer = JSON.parse(sessionStorage.getItem(key) || 'null');
+            sessionStorage.removeItem(key);
+            if (buyer?.id === id && buyer.expires > Date.now()
+              && /^[a-f0-9]{64}$/.test(buyer.em) && /^[a-f0-9]{64}$/.test(buyer.ph)) {
+              matching = { em: buyer.em, ph: buyer.ph };
+            }
+          }
+        } catch {}
+        if (matching) fbq('init', '2340960359692317', matching);
+        else fbq('init', '2340960359692317');
+      })();
       fbq('track', 'PageView');
     </script>
     <!-- End Meta Pixel Code -->

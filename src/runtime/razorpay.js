@@ -210,10 +210,23 @@
       notes: { attribution_token: attribution.token },
       prefill: { name: details.name, email: details.email, contact: '+91' + details.phone },
       modal: { ondismiss: release },
-      handler: function (payment) {
+      handler: async function (payment) {
         try {
           w.sessionStorage.setItem('yr_checkout_token_' + payment.razorpay_payment_id, attribution.token);
         } catch {}
+        if (w.yrMetaPixelAdvancedMatching) {
+          try {
+            var hashes = await Promise.all([details.email, '91' + details.phone].map(async function (value) {
+              var digest = await w.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+              return Array.from(new Uint8Array(digest), function (byte) {
+                return byte.toString(16).padStart(2, '0');
+              }).join('');
+            }));
+            w.sessionStorage.setItem('yr_pixel_purchase_match', JSON.stringify({
+              id: payment.razorpay_payment_id, expires: Date.now() + 120000, em: hashes[0], ph: hashes[1],
+            }));
+          } catch {}
+        }
         var query = new URLSearchParams({ plan: plan, razorpay_payment_id: payment.razorpay_payment_id });
         w.location.assign('/thank-you/?' + query);
       },

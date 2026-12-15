@@ -15,6 +15,7 @@ try { cms = JSON.parse(document.getElementById('cms-data')?.textContent || 'null
 if (page) {
   if (key === 'home') captureReferral(window.location.search);
   if (page.cms && key !== 'thank-you') {
+    window.yrMetaPixelAdvancedMatching = import.meta.env.VITE_META_PIXEL_ADVANCED_MATCHING === 'true';
     const touch = startAttribution();
     window.yrCheckoutAttribution = async () => ({ page: page.cms, token: await checkoutAttributionToken(touch).catch(() => undefined) });
     window.yrIdentify = (details) => identifyVisitor(details);
