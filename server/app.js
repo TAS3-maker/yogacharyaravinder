@@ -82,11 +82,13 @@ export function createApp() {
   r.post('/razorpay-payment', wrap(async (req, res) => {
     const id = req.body?.id;
     if (typeof id !== 'string' || !/^pay_[A-Za-z0-9]{6,30}$/.test(id)) return bad(res, 400, 'Invalid payment id');
-    const { status, body, createdAt } = await razorpayPayment(id);
+    const { status, body, createdAt, contact } = await razorpayPayment(id, {
+      includeContact: process.env.META_CAPI_SHARE_PAYMENT_CONTACT === 'true',
+    });
     if (status !== 200) return res.status(status).json(body);
     if (body.id !== id) return bad(res, 502, 'Payment could not be verified');
     const metaEventId = metaPurchaseEventId(body, createdAt);
-    if (metaEventId) await sendMetaPurchase(req, body, createdAt, metaEventId);
+    if (metaEventId) await sendMetaPurchase(req, body, createdAt, metaEventId, contact);
     res.json({ ...body, metaEventId });
   }));
   r.post('/razorpay-checkout', wrap(async (req, res) => {

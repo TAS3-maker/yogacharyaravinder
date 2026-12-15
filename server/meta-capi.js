@@ -14,13 +14,23 @@ export function metaPurchaseEventId(payment, createdAt) {
   return 'purchase_' + createHash('sha256').update(payment.id).digest('hex');
 }
 
-export async function sendMetaPurchase(req, payment, createdAt, eventId) {
+export async function sendMetaPurchase(req, payment, createdAt, eventId, contact) {
   const accessToken = process.env.META_CAPI_ACCESS_TOKEN?.trim();
   const testEventCode = process.env.META_CAPI_TEST_EVENT_CODE?.trim();
   const userAgent = req.get('user-agent');
   if (!accessToken || !userAgent) return false;
 
   const userData = { client_user_agent: userAgent };
+  if (payment.status === 'captured' && contact) {
+    const email = typeof contact.email === 'string' ? contact.email.trim().toLowerCase() : '';
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      userData.em = [createHash('sha256').update(email).digest('hex')];
+    }
+    const phone = typeof contact.phone === 'string' ? contact.phone.trim().replace(/[\s().-]/g, '') : '';
+    if (/^\+[1-9]\d{6,14}$/.test(phone)) {
+      userData.ph = [createHash('sha256').update(phone.slice(1)).digest('hex')];
+    }
+  }
   const ip = process.env.VERCEL === '1' ? req.get('x-vercel-forwarded-for') : req.socket.remoteAddress;
   if (ip && isIP(ip)) userData.client_ip_address = ip;
   for (const field of ['fbp', 'fbc']) {

@@ -149,8 +149,8 @@ export async function razorpayCheckout(page, plan, token, customer) {
   return { status: 200, body: { key: RAZORPAY_KEY_ID, order_id: order.id, amount: order.amount, currency: order.currency, description: offer.name } };
 }
 
-/** Razorpay: read a payment with the secret key (server only) → only what the Thank You page shows. */
-export async function razorpayPayment(id) {
+/** Razorpay payment lookup. Only `body` is returned to the browser. */
+export async function razorpayPayment(id, { includeContact = false } = {}) {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
   if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return { status: 503, body: { error: 'Razorpay keys not set' } };
   const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
@@ -170,6 +170,7 @@ export async function razorpayPayment(id) {
   return {
     status: 200,
     createdAt: p.created_at,
+    ...(includeContact && p.status === 'captured' && { contact: { email: p.email, phone: p.contact } }),
     body: { id: p.id, status: p.status, amount: p.amount / 10 ** fractionDigits, currency, firstName: full.split(/\s+/)[0] || '' },
   };
 }
