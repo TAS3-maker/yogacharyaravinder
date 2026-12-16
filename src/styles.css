@@ -958,7 +958,7 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 .ref-dashboard__competition { --ref-panel-radius: 14px; padding-block: 28px 42px; }
 .ref-dashboard__competition h2 { font-size: clamp(25px, 4vw, 34px); font-weight: 650; }
 .ref-dashboard__prizes {
-  display: grid;
+  display: grid;grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 10px 0;
@@ -1007,8 +1007,11 @@ html:not(.cv-off) .c21 main > section.sec, html:not(.cv-off) .wl main > section.
 @media (max-width: 800px) {
   .ref-prize { flex-direction: column-reverse; justify-content: flex-end; text-align: center; }
 }
+@media (max-width: 600px){
+  .ref-dashboard__prizes {grid-template-columns: repeat(1, minmax(0, 1fr))}
+}
 @media (max-width: 480px) {
-  .ref-dashboard__prizes { gap: 5px; }
+  .ref-dashboard__prizes { gap: 5px}
   .ref-prize { padding: 8px 3px; }
   .ref-prize__art { max-width: 100%; }
   .ref-prize h3 { font-size: 16px; }
