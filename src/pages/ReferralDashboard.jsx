@@ -12,9 +12,9 @@ export const meta = {
 };
 
 const prizes = [
-  { place: '1st place', tone: 'gold' },
-  { place: '2nd place', tone: 'silver' },
-  { place: '3rd place', tone: 'bronze' },
+  { place: '1st place', tone: 'gold', medal: '🥇', prize: 'Yoga Kit', detail: 'Yoga Mat + Water Bottle' },
+  { place: '2nd place', tone: 'silver', medal: '🥈', prize: 'Yoga Mat' },
+  { place: '3rd place', tone: 'bronze', medal: '🥉', prize: 'Water Bottle' },
 ];
 const invalidLink = 'This dashboard link is invalid. Check the link you received and try again.';
 const participantsPerPage = 10;
@@ -153,15 +153,21 @@ export default function ReferralDashboard() {
         <div className="wrap wrap--md ref-dashboard__competition">
           <section className="ref-dashboard__podium" aria-labelledby="ref-prizes">
             <h2 id="ref-prizes">Grand prizes</h2>
-            <ol className="ref-dashboard__prizes" role="list">
-              {prizes.map(({ place, tone }) => (
+            <ol className="ref-dashboard__prizes">
+              {prizes.map(({ place, tone, medal, prize, detail }) => (
                 <li key={tone} className={`ref-prize ref-prize--${tone}`}>
-                  <span className="ref-prize__icon"><Icon name="award" size={28} strokeWidth={1.5} /></span>
-                  <h3>{place}</h3>
-                  <p>Prize to be revealed</p>
+                  <div>
+                    <span className="ref-prize__place"><span aria-hidden="true">{medal}</span> {place}</span>
+                    <h3>{prize}</h3>
+                    {detail && <small>{detail}</small>}
+                  </div>
+                  <span className="ref-prize__art" aria-hidden="true" />
                 </li>
               ))}
             </ol>
+            <p className="ref-dashboard__bonus">
+              <span>Plus, Get a FREE Yoga Class for 15 Days!</span>
+            </p>
           </section>
           <section className="ref-dashboard__board" aria-labelledby="ref-leaderboard">
             <div className="ref-dashboard__board-heading">

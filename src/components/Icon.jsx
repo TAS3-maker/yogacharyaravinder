@@ -1,5 +1,6 @@
 // Inline SVG icon set (Lucide, ISC licence) — no icon font, no extra requests.
 const P = {
+  gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v9h14v-9M12 8v13M12 8C6 8 5 6 6 4s5-2 6 4Zm0 0c6 0 7-2 6-4s-5-2-6 4Z" /></>,
   check: <path d="M20 6 9 17l-5-5" />,
   circleCheck: <><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>,
   squareCheck: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m9 12 2 2 4-4" /></>,
