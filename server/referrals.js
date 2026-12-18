@@ -6,6 +6,7 @@ const pointsFields = 'name refCount pointsAdjustment';
 const registrationFields = pointsFields + ' removedAt referralVisitIds';
 const homeVisitPrefix = 'home:';
 const activeParticipant = { removedAt: null };
+const ownerContactId = 's0NhxzYYCeDV8sEvssql';
 const withPoints = (customer) => ({
   ...customer,
   points: Math.max(0, (customer.refCount ?? 0) + (customer.pointsAdjustment ?? 0)),
@@ -85,8 +86,9 @@ export async function addManualReferralParticipant(name) {
 
 export async function referralLeaderboard({ includeContactIds = false } = {}) {
   await connect();
+  const filter = includeContactIds ? activeParticipant : { ...activeParticipant, customerId: { $ne: ownerContactId } };
   const [customers, results] = await Promise.all([
-    Customer.find(activeParticipant).sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
+    Customer.find(filter).sort({ _id: 1 }).select(includeContactIds ? pointsFields + ' customerId manual' : pointsFields).lean(),
     ReferralResults.findById('current').lean(),
   ]);
   const standings = customers.map(withPoints)
