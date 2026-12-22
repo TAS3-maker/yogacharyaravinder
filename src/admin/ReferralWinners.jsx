@@ -6,6 +6,7 @@ const emptySelection = ['', '', ''];
 
 export default function ReferralWinners() {
   const [participants, setParticipants] = useState(null);
+  const [hideManual, setHideManual] = useState(false);
   const [published, setPublished] = useState([]);
   const [selection, setSelection] = useState(emptySelection);
   const [pointsId, setPointsId] = useState('');
@@ -91,6 +92,7 @@ export default function ReferralWinners() {
 
   const canPublish = selection.every(Boolean) && new Set(selection).size === places.length;
   const pointsCustomer = participants?.find(({ _id }) => _id === pointsId);
+  const visibleParticipants = hideManual ? participants?.filter(({ manual }) => !manual) : participants;
 
   const removeParticipant = async (id, name) => {
     if (busy) return;
@@ -196,13 +198,20 @@ export default function ReferralWinners() {
       </div>
       {participants && (
         <section aria-labelledby="referral-customers">
-          <h2 id="referral-customers">Customers</h2>
-          {participants.length === 0 ? <p className="muted">No participants have registered yet.</p> : (
+          <div className="row wrap">
+            <h2 id="referral-customers">Customers</h2>
+            <label className="check">
+              <input type="checkbox" checked={hideManual} onChange={(event) => setHideManual(event.target.checked)} />
+              Hide manual participants
+            </label>
+          </div>
+          {participants.length === 0 ? <p className="muted">No participants have registered yet.</p> :
+            visibleParticipants.length === 0 ? <p className="muted">No participants with a HighLevel contact ID.</p> : (
             <div className="card referral-customers">
               <table className="tbl tbl--static" aria-labelledby="referral-customers">
                 <thead><tr><th scope="col">Name</th><th scope="col">Contact ID</th><th scope="col">Earned points</th><th scope="col">Total points</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
-                  {participants.map(({ _id, name, customerId, manual, refCount, points }) => (
+                  {visibleParticipants.map(({ _id, name, customerId, manual, refCount, points }) => (
                     <tr key={_id}>
                       <td>{name || 'Participant'}</td>
                       <td>{manual ? 'Manual participant' : <code>{customerId || '—'}</code>}</td>
