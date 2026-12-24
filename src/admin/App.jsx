@@ -1,5 +1,5 @@
 // Admin panel: login, blog posts, categories, landing pages (offers & prices), users, account. Client-side only (served at /admin).
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useId } from 'react';
 import { api, uploadImage, fmtDate } from './api.js';
 import Icon from '../components/Icon.jsx';
 import Editor from './Editor.jsx';
@@ -66,6 +66,24 @@ export default function App() {
   );
 }
 
+function PasswordField({ label, placeholder, ...props }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const action = visible ? 'Hide' : 'Show';
+
+  return (
+    <div className={label ? 'password-field password-field--labeled' : 'password-field'}>
+      {label && <label htmlFor={id}>{label}</label>}
+      <div className="password-field__control">
+        <input {...props} id={id} type={visible ? 'text' : 'password'} placeholder={placeholder} aria-label={label ? undefined : placeholder} spellCheck={false} autoCapitalize="none" />
+        <button type="button" className="linkbtn password-field__toggle" aria-label={`${action} ${(label || 'Password').toLowerCase()}`} aria-controls={id} onClick={() => setVisible((shown) => !shown)}>
+          {action}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ---------- login ----------
 function Login({ onIn }) {
   const [f, setF] = useState({ email: '', password: '' });
@@ -81,7 +99,7 @@ function Login({ onIn }) {
         <h1>🧘 Admin login</h1>
         <p className="muted">Yogacharya Ravinder website</p>
         <label>Email<input type="email" autoComplete="username" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <label>Password<input type="password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <PasswordField label="Password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         {err && <p className="err">{err}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
@@ -461,7 +479,7 @@ function Users({ me }) {
       <form className="card pad row wrap" onSubmit={add}>
         <input required type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <input placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <input required minLength={10} type="password" placeholder="Password (10+ chars)" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        <PasswordField required minLength={10} placeholder="Password (10+ chars)" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">Editor (posts only)</option><option value="admin">Admin</option></select>
         <button className="btn" disabled={busy}>{action?.key === 'add' ? 'Adding…' : 'Add user'}</button>
       </form>
@@ -489,9 +507,9 @@ function Account({ user }) {
       <header className="ph"><h1>My account</h1></header>
       <form className="card pad narrow" onSubmit={submit}>
         <p className="muted">{user.email} · {user.role}</p>
-        <label>Current password<input type="password" autoComplete="current-password" required value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></label>
-        <label>New password<input type="password" autoComplete="new-password" minLength={10} required value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} /></label>
-        <label>Repeat new password<input type="password" autoComplete="new-password" minLength={10} required value={f.again} onChange={(e) => setF({ ...f, again: e.target.value })} /></label>
+        <PasswordField label="Current password" autoComplete="current-password" required value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
+        <PasswordField label="New password" autoComplete="new-password" minLength={10} required value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} />
+        <PasswordField label="Repeat new password" autoComplete="new-password" minLength={10} required value={f.again} onChange={(e) => setF({ ...f, again: e.target.value })} />
         <button className="btn">Change password</button>
       </form>
     </>

@@ -23,6 +23,14 @@ label input, label textarea { margin-top: 5px; }
 .btn--ghost:hover { background: var(--g-l); }
 .btn--sm { padding: 6px 11px; font-size: 13.5px; }
 .linkbtn { border: 0; background: none; color: var(--g-d); cursor: pointer; font: inherit; padding: 4px 0; }
+.password-field--labeled { margin-bottom: 12px; font-size: 13.5px; font-weight: 500; }
+.password-field > label { margin-bottom: 5px; }
+.row.wrap > .password-field { flex: 1 1 180px; min-width: 0; }
+.password-field__control { position: relative; }
+.password-field__control input { padding-inline-end: 60px; }
+.password-field__control input::-ms-reveal { display: none; }
+.password-field__toggle { position: absolute; inset-inline-end: 4px; top: 3px; bottom: 3px; padding: 0 8px; border-radius: 5px; font-size: 13px; }
+.password-field__toggle:hover { background: var(--g-l); }
 .danger { color: var(--red); }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px; }
 .pad { padding: 16px; }
