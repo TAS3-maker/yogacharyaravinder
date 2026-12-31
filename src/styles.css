@@ -392,6 +392,8 @@ body:has(.sticky) .foot { padding-bottom: 110px; }
   .foot__grid > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 680px) {
+  [data-page="discount-pricing"] .plans { gap: 12px; }
+  [data-page="discount-pricing"] .plans > .plan { margin-top: 0; }
   body { font-size: 16px; }
   body:has(.sticky) .foot { padding-bottom: 96px; }
   .foot__grid { background-size: calc(100% - 36px) 1px; }
