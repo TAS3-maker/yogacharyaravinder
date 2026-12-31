@@ -147,6 +147,24 @@ html:not(.cv-off) main > .sec { content-visibility: auto; contain-intrinsic-size
 .snow { font-size: .9em; }
 .warn { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); margin-top: 22px; }
 .plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 21px; align-items: stretch; margin-top: 12px; }
+@media (min-width: 681px) {
+  [data-page="discount-pricing"] .plans {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  [data-page="discount-pricing"] .plans > .plan {
+    min-width: 0;
+  }
+}
+@media (min-width: 1101px) {
+  [data-page="discount-pricing"] .plans > .plan {
+    flex: 0 1 calc((100% - 63px) / 4);
+  }
+}
+@media (min-width: 681px) and (max-width: 1100px) {
+  [data-page="discount-pricing"] .plans > .plan { flex: 0 1 calc((100% - 21px) / 2); }
+}
 .plan { display: flex; flex-direction: column; margin-top: 57px; }
 .plan--pop { margin-top: 0; }
 .plan .btn { margin-top: auto; white-space: nowrap; padding: 12px 10px; font-size: 16.5px; }
