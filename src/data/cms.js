@@ -28,6 +28,18 @@ export const CMS_PAGES = {
 // Global Razorpay payment button ids (key = the button's element id used on the pages)
 export const PAYMENTS = '_payments';
 
+// Shared values for the PlanKeyword Razorpay note.
+export const PLAN_KEYWORDS = ['YogaTrial', 'YogaCunsultation', '1Month', '1MonthDiscounted', '3Months', '3MonthsDiscounted', '6Months', '6MonthsDiscounted', '12Months', '12MonthsDiscounted'];
+export const DEFAULT_KEYWORDS = Object.fromEntries(PLAN_KEYWORDS.map((k) => [k, k]));
+export const PLAN_KEYWORD_BY_PAY = {
+  'yoga-trial-1': 'YogaTrial', 'consultaion-call': 'YogaCunsultation',
+  'basic-plan': '1Month', 'standard-plan': '3Months', 'pro-plan': '6Months', 'advanced-plan': '12Months',
+  'disc-basic-plan': '1MonthDiscounted', 'disc-standard-plan': '3MonthsDiscounted',
+  'disc-pro-plan': '6MonthsDiscounted', 'disc-advanced-plan': '12MonthsDiscounted',
+  'discounted-pro-plan': '6MonthsDiscounted', 'start-journey': '3MonthsDiscounted',
+  'yfwl-6month-plan': '6Months', 'one-year-yoga-plan': '12Months',
+};
+
 /* ------------------------------------------------------------------ defaults (seed) */
 const planOf = (p, extra = {}) => ({
   pay: p.pay, name: p.name, sub: p.days || p.duration || p.sub || '', price: num(p.price), mrp: p.mrp ? num(p.mrp) : null,
@@ -94,7 +106,7 @@ export function defaults(page) {
         faq: oy.faq.items.map((f) => ({ ...f })),
       };
     case PAYMENTS:
-      return { buttons: { ...SITE.razorpay } };
+      return { buttons: { ...SITE.razorpay }, keywords: { ...DEFAULT_KEYWORDS } };
     default:
       return null;
   }
@@ -117,7 +129,8 @@ export function normalize(page, body = {}) {
       const id = str(v, 40);
       if (key && /^pl_[A-Za-z0-9]{6,30}$/.test(id)) out[key] = id;
     }
-    return { buttons: out };
+    const keywords = Object.fromEntries(PLAN_KEYWORDS.map((k) => [k, str(body.keywords?.[k], 100) || DEFAULT_KEYWORDS[k]]));
+    return { buttons: out, keywords };
   }
   const out = {};
   if (body.seo) out.seo = { title: str(body.seo.title, 120), description: str(body.seo.description, 300) };
@@ -170,7 +183,7 @@ export function merged(page, saved) {
   for (const k of Object.keys(def)) {
     if (saved[k] === undefined || saved[k] === null) continue;
     if (k === 'plans' || k === 'trial') out[k] = def[k].map((d) => ({ ...d, ...(saved[k].find((s) => s.pay === d.pay) || {}) }));
-    else if (k === 'offer' || k === 'seo' || k === 'buttons') out[k] = { ...def[k], ...saved[k] };
+    else if (k === 'offer' || k === 'seo' || k === 'buttons' || k === 'keywords') out[k] = { ...def[k], ...saved[k] };
     else out[k] = saved[k];
   }
   return out;

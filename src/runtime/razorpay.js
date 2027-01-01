@@ -207,7 +207,7 @@
     ]).then(function (results) { return results[0]; });
     var checkout = new w.Razorpay(Object.assign({}, order, {
       name: 'Yogacharya Ravinder',
-      notes: { attribution_token: attribution.token },
+      notes: Object.assign({ attribution_token: attribution.token }, order.notes || {}),
       prefill: { name: details.name, email: details.email, contact: '+91' + details.phone },
       modal: { ondismiss: release },
       handler: async function (payment) {

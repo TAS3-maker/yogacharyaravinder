@@ -338,7 +338,7 @@ export function createApp() {
   // ----- landing pages (admins only: prices and payment buttons) -----
   r.get('/admin-landing', auth('admin'), (req, res) => res.json({
     pages: [...Object.entries(CMS_PAGES).map(([key, p]) => ({ key, label: p.label, path: p.path, sections: p.sections })),
-      { key: PAYMENTS, label: 'Razorpay payment buttons', path: '', sections: ['buttons'] }],
+      { key: PAYMENTS, label: 'Razorpay settings', path: '', sections: ['buttons', 'keywords'] }],
     rebuild: !!process.env.DEPLOY_HOOK_URL,
   }));
   r.get('/admin-landing/:page', auth('admin'), wrap(async (req, res) => {

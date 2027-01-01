@@ -1,7 +1,7 @@
 // Landing content for the public pages: offers, prices, schedules, reviews, FAQ (edited in /admin → Landing pages).
 // Used by the API (server/app.js), the build (scripts/prerender.mjs) and the seed script.
 import { connect, Landing, Post } from './db.js';
-import { CMS_PAGES, PAYMENTS, defaults, merged, normalize, planCatalog } from '../src/data/cms.js';
+import { CMS_PAGES, PAYMENTS, defaults, merged, normalize, planCatalog, PLAN_KEYWORD_BY_PAY } from '../src/data/cms.js';
 import { SITE } from '../src/site.config.js';
 
 export const LANDING_KEYS = [...Object.keys(CMS_PAGES), PAYMENTS];
@@ -45,6 +45,11 @@ export async function landingForAdmin(page) {
 }
 
 export async function saveLanding(page, body, user) {
+  // Older admin clients may save button IDs without sending keyword settings.
+  if (page === PAYMENTS && !body.keywords) {
+    const existing = await Landing.findOne({ page }).lean();
+    body = { ...body, keywords: merged(page, existing?.data).keywords };
+  }
   const data = normalize(page, body);
   if (!data) throw Object.assign(new Error('Unknown page'), { status: 404 });
   const doc = await Landing.findOneAndUpdate(
@@ -120,10 +125,15 @@ export const INDIAN_STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', '
 export async function razorpayCheckout(page, plan, token, customer) {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
   if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return { status: 503, body: { error: 'Razorpay keys not set' } };
-  const content = await landingPayload(page, undefined, { posts: false });
+  const docs = await savedDocs();
+  const content = await landingPayload(page, docs, { posts: false });
   const offer = [...(content.plans || []), ...(content.trial || [])].find((item) => item.pay === plan && item.active);
   const amount = Math.round(offer?.price * 100);
   if (!Number.isSafeInteger(amount) || amount < 100) return { status: 404, body: { error: 'Plan unavailable' } };
+
+  const keywords = merged(PAYMENTS, docs[PAYMENTS]?.data).keywords;
+  const keywordKey = PLAN_KEYWORD_BY_PAY[offer.pay];
+  const planNotes = keywordKey ? { PlanKeyword: keywords[keywordKey] } : {};
 
   const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
   const response = await fetch('https://api.razorpay.com/v1/orders', {
@@ -140,13 +150,14 @@ export async function razorpayCheckout(page, plan, token, customer) {
         whatsapp: '+91' + customer.phone,
         state: customer.state,
         plan,
+        ...planNotes,
       },
     }),
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) return { status: 502, body: { error: 'Could not create Razorpay order' } };
   const order = await response.json();
-  return { status: 200, body: { key: RAZORPAY_KEY_ID, order_id: order.id, amount: order.amount, currency: order.currency, description: offer.name } };
+  return { status: 200, body: { key: RAZORPAY_KEY_ID, order_id: order.id, amount: order.amount, currency: order.currency, description: offer.name, notes: { attribution_token: token, ...planNotes } } };
 }
 
 /** Razorpay payment lookup. Only `body` is returned to the browser. */

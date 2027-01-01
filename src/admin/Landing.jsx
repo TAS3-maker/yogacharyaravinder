@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, fmtDate } from './api.js';
 import { EMOJI_CHOICES } from '../components/Emoji.jsx';
 import { inr, offPct } from '../data/cms-apply.js';
+import { PLAN_KEYWORDS } from '../data/cms.js';
 
 // ---------- list ----------
 export function LandingList({ A }) {
@@ -42,7 +43,7 @@ export function LandingList({ A }) {
 
 const LABELS = {
   offer: 'Offer & timer', slots: 'Slots left', plans: 'Plans & prices', trial: 'Trial & consultation', schedule: 'Class timings',
-  testimonials: 'Reviews', faq: 'FAQ', seo: 'SEO', inside: 'What you get', bonus: 'Free bonus', stories: 'Client stories', reviews: 'Reviews', buttons: 'Razorpay buttons',
+  testimonials: 'Reviews', faq: 'FAQ', seo: 'SEO', inside: 'What you get', bonus: 'Free bonus', stories: 'Client stories', reviews: 'Reviews', buttons: 'Razorpay buttons', keywords: 'Plan keywords',
 };
 
 // ---------- editor ----------
@@ -97,6 +98,11 @@ export function LandingEdit({ pageKey, A, toast }) {
 
       <div className="lp-edit">
         {has('buttons') && <Buttons value={v.buttons} onChange={(b) => set('buttons', b)} />}
+        {has('keywords') && <Section title="Razorpay plan keywords" hint="Values are sent as the PlanKeyword note on checkout orders. Trial and consultation values are shared across all pages.">
+          <div className="lp-grid lp-grid--2">
+            {PLAN_KEYWORDS.map((k) => <label key={k}>{k}<input required maxLength={100} value={v.keywords[k]} onChange={(e) => set('keywords', { ...v.keywords, [k]: e.target.value })} /></label>)}
+          </div>
+        </Section>}
         {(has('offer') || has('slots')) && <Offer value={v.offer} slotsOnly={!has('offer')} onChange={(o) => set('offer', o)} />}
         {has('plans') && <Plans title="Plans & prices" value={v.plans} onChange={(p) => set('plans', p)} />}
         {has('trial') && <Plans title="Trial & consultation" trial value={v.trial} onChange={(p) => set('trial', p)} />}
