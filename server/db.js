@@ -18,6 +18,7 @@ const UserSchema = new Schema(
     name: { type: String, default: '' },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['admin', 'editor'], default: 'editor' },
+    permissions: { type: Schema.Types.Mixed, default: undefined },
     tokenVersion: { type: Number, default: 0 }, // bump to log a user out everywhere
   },
   { timestamps: true }

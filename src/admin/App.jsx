@@ -5,6 +5,8 @@ import Icon from '../components/Icon.jsx';
 import Editor from './Editor.jsx';
 import { LandingList, LandingEdit, RazorpayKeywords } from './Landing.jsx';
 import ReferralWinners from './ReferralWinners.jsx';
+import Permissions from './Permissions.jsx';
+import { canAccess, canVisitAdminPath } from './permissions.js';
 
 // ---------- tiny router (/admin/...) ----------
 const usePath = () => {
@@ -35,19 +37,23 @@ export default function App() {
   if (!user) return <><Login onIn={setUser} /><Toasts /></>;
 
   let page;
+  const allowed = (key) => canAccess(user, key);
   const m = path.match(/^\/posts\/([^/]+)$/);
-  if (m) page = <PostEdit id={m[1]} />;
-  else if (path === '/categories') page = <Categories />;
-  else if (path === '/landing' && user.role === 'admin') page = <LandingList A={A} />;
-  else if (['/razorpay-settings', '/razorpay-keywords', '/landing/_payments'].includes(path) && user.role === 'admin') page = <RazorpayKeywords toast={toast} />;
-  else if (path === '/referrals' && user.role === 'admin') page = <ReferralWinners />;
-  else if (path.startsWith('/landing/') && user.role === 'admin') page = <LandingEdit key={path} pageKey={path.slice(9)} A={A} toast={toast} />;
-  else if (path === '/users' && user.role === 'admin') page = <Users me={user} />;
+  if (!canVisitAdminPath(user, path)) page = <p className="err">You do not have access to this page.</p>;
+  else if (m && allowed('posts')) page = <PostEdit key={m[1]} id={m[1]} />;
+  else if (path === '/' && allowed('posts')) page = <Posts />;
+  else if (path === '/categories' && allowed('categories')) page = <Categories />;
+  else if (path === '/landing' && allowed('landing-index')) page = <LandingList A={A} />;
+  else if (['/razorpay-settings', '/razorpay-keywords', '/landing/_payments'].includes(path) && allowed('razorpay')) page = <RazorpayKeywords toast={toast} />;
+  else if (path === '/referrals' && allowed('referrals')) page = <ReferralWinners />;
+  else if (path.startsWith('/landing/') && allowed('landing:' + path.slice(9))) page = <LandingEdit key={path} pageKey={path.slice(9)} A={A} toast={toast} />;
+  else if (path === '/users' && allowed('users')) page = <Users me={user} />;
+  else if (path === '/permissions' && allowed('permissions')) page = <Permissions me={user} toast={toast} />;
   else if (path === '/account') page = <Account user={user} />;
-  else page = <Posts />;
+  else page = <p className="err">You do not have access to this page.</p>;
 
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); go('/'); };
-  const nav = [['/', 'Blog posts'], ['/categories', 'Categories'], ...(user.role === 'admin' ? [['/landing', 'Landing pages'], ['/razorpay-settings', 'Razorpay settings'], ['/referrals', 'Referral winners'], ['/users', 'Users']] : []), ['/account', 'My account']];
+  const nav = [['/', 'Blog posts', 'posts'], ['/categories', 'Categories', 'categories'], ['/landing', 'Landing pages', 'landing-index'], ['/razorpay-settings', 'Razorpay settings', 'razorpay'], ['/referrals', 'Referral winners', 'referrals'], ['/users', 'Users', 'users'], ['/permissions', 'Permissions', 'permissions'], ['/account', 'My account']].filter(([, , key]) => !key || allowed(key));
   return (
     <div className="shell">
       <aside className="side">
@@ -249,7 +255,7 @@ function PostEdit({ id }) {
   const [dirty, setDirty] = useState(false);
   const [imgBusy, setImgBusy] = useState(false);
   useEffect(() => {
-    api('/categories').then((d) => setCats(d.categories));
+    api('/post-categories').then((d) => setCats(d.categories)).catch((e) => toast(e.message, 'err'));
     if (!isNew) api('/posts/' + id).then((d) => setP({ ...blank, ...d.post, seo: { ...blank.seo, ...d.post.seo } })).catch((e) => { toast(e.message, 'err'); go('/'); });
     else setP(blank);
   }, [id]);
@@ -481,7 +487,7 @@ function Users({ me }) {
         <input required type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <input placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <PasswordField required minLength={10} placeholder="Password (10+ chars)" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-        <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">Editor (posts only)</option><option value="admin">Admin</option></select>
+        <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">Editor</option>{me.role === 'admin' && <option value="admin">Admin</option>}</select>
         <button className="btn" disabled={busy}>{action?.key === 'add' ? 'Adding…' : 'Add user'}</button>
       </form>
       <AdminListStatus resource="users" state={state} />

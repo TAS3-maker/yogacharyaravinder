@@ -10,6 +10,7 @@ import { connect, User, Post, Category, LoginAttempt, slugify } from './db.js';
 import { putMedia, getMedia, deleteMedia, listMedia, typeOf } from './media.js';
 import { LANDING_KEYS, landingPayload, landingForAdmin, saveLanding, resetLanding, razorpayCheckout, razorpayPayment, INDIAN_STATES } from './landing.js';
 import { CMS_PAGES, PAYMENTS } from '../src/data/cms.js';
+import { PAGE_LABELS, pagePermissions, canAccess } from '../src/admin/permissions.js';
 import { metaPurchaseEventId, sendMetaPurchase } from './meta-capi.js';
 import { addManualReferralParticipant, creditReferral, publishReferralResults, registerReferralCustomer, referralLeaderboard, removeReferralParticipant, setReferralPointsAdjustment } from './referrals.js';
 
@@ -24,7 +25,7 @@ const secret = () => {
 // ---------- helpers ----------
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const bad = (res, status, error) => res.status(status).json({ error });
-const publicUser = (u) => ({ id: u._id, email: u.email, name: u.name, role: u.role });
+const publicUser = (u) => ({ id: u._id, email: u.email, name: u.name, role: u.role, permissions: pagePermissions(u.role, u.permissions) });
 
 async function uniqueSlug(Model, wanted, id) {
   const base = slugify(wanted);
@@ -47,7 +48,8 @@ const auth = (role) =>
     try { payload = jwt.verify(token, secret()); } catch { return bad(res, 401, 'Session expired'); }
     const user = await User.findById(payload.sub);
     if (!user || user.tokenVersion !== payload.v) return bad(res, 401, 'Session expired');
-    if (role === 'admin' && user.role !== 'admin') return bad(res, 403, 'Admins only');
+    const permission = typeof role === 'function' ? role(req) : role;
+    if (permission && !canAccess(user, permission)) return bad(res, 403, 'Access denied');
     req.user = user;
     next();
   });
@@ -135,11 +137,11 @@ export function createApp() {
 
   r.use(wrap(async (req, res, next) => { await connect(); next(); }));
 
-  r.get('/referrals/customers', auth('admin'), wrap(async (_req, res) => {
+  r.get('/referrals/customers', auth('referrals'), wrap(async (_req, res) => {
     res.json(await referralLeaderboard({ includeContactIds: true }));
   }));
 
-  r.post('/referrals/customers', auth('admin'), wrap(async (req, res) => {
+  r.post('/referrals/customers', auth('referrals'), wrap(async (req, res) => {
     const submittedId = req.body?.customerId;
     const customerId = typeof submittedId === 'string' ? submittedId.trim() : submittedId;
     if (customerId == null || customerId === '') {
@@ -154,20 +156,20 @@ export function createApp() {
     res.status(created ? 201 : 200).json({ customer: { ...customer, customerId }, created: !!created, restored: !!restored });
   }));
 
-  r.delete('/referrals/customers/:id', auth('admin'), wrap(async (req, res) => {
+  r.delete('/referrals/customers/:id', auth('referrals'), wrap(async (req, res) => {
     const status = await removeReferralParticipant(req.params.id);
     if (status === 400) return bad(res, status, 'Invalid participant ID.');
     if (status === 404) return bad(res, status, 'Participant not found.');
     res.sendStatus(status);
   }));
 
-  r.put('/referrals/points', auth('admin'), wrap(async (req, res) => {
+  r.put('/referrals/points', auth('referrals'), wrap(async (req, res) => {
     const { customer, status, error } = await setReferralPointsAdjustment(req.body?.id, req.body?.adjustment);
     if (error) return bad(res, status, error);
     res.json({ customer });
   }));
 
-  r.put('/referrals/results', auth('admin'), wrap(async (req, res) => {
+  r.put('/referrals/results', auth('referrals'), wrap(async (req, res) => {
     const error = await publishReferralResults(req.body?.winnerIds, req.user._id);
     if (error) return bad(res, 400, error);
     res.json({ winnerIds: req.body.winnerIds });
@@ -232,34 +234,60 @@ export function createApp() {
   }));
 
   // ----- users (admins only) -----
-  r.get('/users', auth('admin'), wrap(async (req, res) => res.json({ users: (await User.find().sort('createdAt')).map(publicUser) })));
-  r.post('/users', auth('admin'), wrap(async (req, res) => {
+  r.get('/users', auth('users'), wrap(async (req, res) => res.json({ users: (await User.find().sort('createdAt')).map(publicUser) })));
+  r.post('/users', auth('users'), wrap(async (req, res) => {
     const { email, name = '', password, role = 'editor' } = req.body || {};
     if (!email || String(password || '').length < 10) return bad(res, 400, 'Email and a password of 10+ characters are required');
+    if (role === 'admin' && req.user.role !== 'admin') return bad(res, 403, 'Only admins can create admins');
     if (await User.exists({ email: String(email).toLowerCase() })) return bad(res, 409, 'A user with this email already exists');
-    const u = await User.create({ email, name, role: role === 'admin' ? 'admin' : 'editor', passwordHash: await bcrypt.hash(password, 12) });
+    const permissions = pagePermissions('editor');
+    if (req.user.role !== 'admin') for (const key of Object.keys(permissions)) if (!canAccess(req.user, key)) permissions[key] = 0;
+    const u = await User.create({ email, name, role: role === 'admin' ? 'admin' : 'editor', permissions, passwordHash: await bcrypt.hash(password, 12) });
     res.status(201).json({ user: publicUser(u) });
   }));
-  r.delete('/users/:id', auth('admin'), wrap(async (req, res) => {
+  r.delete('/users/:id', auth('users'), wrap(async (req, res) => {
     if (String(req.user._id) === req.params.id) return bad(res, 400, "You can't delete your own account");
+    const target = await User.findById(req.params.id);
+    if (!target) return bad(res, 404, 'Not found');
+    if (req.user.role !== 'admin' && (target.role === 'admin' || Object.keys(PAGE_LABELS).some((k) => canAccess(target, k) && !canAccess(req.user, k)))) return bad(res, 403, 'Access denied');
     await User.deleteOne({ _id: req.params.id });
     res.json({ ok: true });
   }));
 
+  r.get('/permissions', auth('permissions'), wrap(async (_req, res) => {
+    res.json({ pages: PAGE_LABELS, users: (await User.find().sort('email')).map(publicUser) });
+  }));
+  r.put('/permissions', auth('permissions'), wrap(async (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const target = await User.findOne({ email });
+    if (!target) return bad(res, 404, 'User not found');
+    if (String(target._id) === String(req.user._id)) return bad(res, 403, 'You cannot change your own permissions');
+    const role = req.body?.role;
+    if (!['admin', 'editor'].includes(role)) return bad(res, 400, 'Invalid role');
+    if (req.user.role !== 'admin' && (target.role === 'admin' || role !== 'editor' || Object.keys(PAGE_LABELS).some((k) => canAccess(target, k) && !canAccess(req.user, k)))) return bad(res, 403, 'Access denied');
+    const input = req.body?.permissions;
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(PAGE_LABELS).some((k) => input[k] !== 0 && input[k] !== 1)) return bad(res, 400, 'Provide 0 or 1 for every page');
+    if (req.user.role !== 'admin' && Object.keys(PAGE_LABELS).some((k) => input[k] === 1 && !canAccess(req.user, k))) return bad(res, 403, 'Cannot grant access you do not have');
+    target.role = role;
+    target.permissions = pagePermissions('editor', input);
+    await target.save();
+    res.json({ user: publicUser(target) });
+  }));
+
   // ----- categories -----
-  r.get('/categories', auth(), wrap(async (req, res) => {
+  r.get('/categories', auth('categories'), wrap(async (req, res) => {
     const cats = await Category.find().sort('name').lean();
     const counts = await Post.aggregate([{ $unwind: '$categories' }, { $group: { _id: '$categories', n: { $sum: 1 } } }]);
     const n = Object.fromEntries(counts.map((c) => [String(c._id), c.n]));
     res.json({ categories: cats.map((c) => ({ ...c, count: n[String(c._id)] || 0 })) });
   }));
-  r.post('/categories', auth(), wrap(async (req, res) => {
+  r.post('/categories', auth('categories'), wrap(async (req, res) => {
     const { name, description = '' } = req.body || {};
     if (!name?.trim()) return bad(res, 400, 'Name is required');
     const c = await Category.create({ name, description, slug: await uniqueSlug(Category, req.body.slug || name) });
     res.status(201).json({ category: c });
   }));
-  r.put('/categories/:id', auth(), wrap(async (req, res) => {
+  r.put('/categories/:id', auth('categories'), wrap(async (req, res) => {
     const { name, description = '', slug } = req.body || {};
     const c = await Category.findById(req.params.id);
     if (!c) return bad(res, 404, 'Not found');
@@ -269,14 +297,17 @@ export function createApp() {
     await c.save();
     res.json({ category: c });
   }));
-  r.delete('/categories/:id', auth(), wrap(async (req, res) => {
+  r.delete('/categories/:id', auth('categories'), wrap(async (req, res) => {
     await Category.deleteOne({ _id: req.params.id });
     await Post.updateMany({}, { $pull: { categories: req.params.id } });
     res.json({ ok: true });
   }));
 
   // ----- posts -----
-  r.get('/posts', auth(), wrap(async (req, res) => {
+  r.get('/post-categories', auth('posts'), wrap(async (_req, res) => {
+    res.json({ categories: await Category.find().select('name').sort('name').lean() });
+  }));
+  r.get('/posts', auth('posts'), wrap(async (req, res) => {
     const { q = '', status } = req.query;
     const find = {};
     if (status) find.status = status;
@@ -295,7 +326,7 @@ export function createApp() {
     const posts = pages && shownPage !== page ? await loadPage(shownPage) : items;
     res.json({ posts, total, pages, page: shownPage });
   }));
-  r.get('/posts/:id', auth(), wrap(async (req, res) => {
+  r.get('/posts/:id', auth('posts'), wrap(async (req, res) => {
     const p = await Post.findById(req.params.id).lean();
     if (!p) return bad(res, 404, 'Not found');
     res.json({ post: p });
@@ -318,11 +349,11 @@ export function createApp() {
     return out;
   };
 
-  r.post('/posts', auth(), wrap(async (req, res) => {
+  r.post('/posts', auth('posts'), wrap(async (req, res) => {
     const p = await Post.create({ ...(await postFields(req.body)), author: req.user._id });
     res.status(201).json({ post: p });
   }));
-  r.put('/posts/:id', auth(), wrap(async (req, res) => {
+  r.put('/posts/:id', auth('posts'), wrap(async (req, res) => {
     const p = await Post.findById(req.params.id);
     if (!p) return bad(res, 404, 'Not found');
     Object.assign(p, await postFields(req.body, p._id));
@@ -330,32 +361,32 @@ export function createApp() {
     await p.save();
     res.json({ post: p });
   }));
-  r.delete('/posts/:id', auth(), wrap(async (req, res) => {
+  r.delete('/posts/:id', auth('posts'), wrap(async (req, res) => {
     await Post.findByIdAndDelete(req.params.id);
     res.json({ ok: true });
   }));
 
   // ----- landing pages (admins only: prices and payment buttons) -----
-  r.get('/admin-landing', auth('admin'), (req, res) => res.json({
-    pages: Object.entries(CMS_PAGES).map(([key, p]) => ({ key, label: p.label, path: p.path, sections: p.sections })),
+  r.get('/admin-landing', auth('landing-index'), (req, res) => res.json({
+    pages: Object.entries(CMS_PAGES).filter(([key]) => canAccess(req.user, 'landing:' + key)).map(([key, p]) => ({ key, label: p.label, path: p.path, sections: p.sections })),
     rebuild: !!process.env.DEPLOY_HOOK_URL,
   }));
-  r.get('/admin-landing/:page', auth('admin'), wrap(async (req, res) => {
+  r.get('/admin-landing/:page', auth((req) => req.params.page === PAYMENTS ? 'razorpay' : 'landing:' + req.params.page), wrap(async (req, res) => {
     if (!LANDING_KEYS.includes(req.params.page)) return bad(res, 404, 'Not found');
     res.json(await landingForAdmin(req.params.page));
   }));
-  r.put('/admin-landing/:page', auth('admin'), wrap(async (req, res) => {
+  r.put('/admin-landing/:page', auth((req) => req.params.page === PAYMENTS ? 'razorpay' : 'landing:' + req.params.page), wrap(async (req, res) => {
     if (!LANDING_KEYS.includes(req.params.page)) return bad(res, 404, 'Not found');
     res.json(await saveLanding(req.params.page, req.body?.data || {}, req.user));
   }));
-  r.delete('/admin-landing/:page', auth('admin'), wrap(async (req, res) => {
+  r.delete('/admin-landing/:page', auth((req) => req.params.page === PAYMENTS ? 'razorpay' : 'landing:' + req.params.page), wrap(async (req, res) => {
     if (!LANDING_KEYS.includes(req.params.page)) return bad(res, 404, 'Not found');
     res.json(await resetLanding(req.params.page));
   }));
 
   // ----- media -----
-  r.get('/media-library', auth(), wrap(async (req, res) => res.json({ items: (await listMedia('cms/')).reverse().map((k) => ({ key: k, url: '/api/media/' + k })) })));
-  r.post('/media', auth(), wrap(async (req, res) => {
+  r.get('/media-library', auth('posts'), wrap(async (req, res) => res.json({ items: (await listMedia('cms/')).reverse().map((k) => ({ key: k, url: '/api/media/' + k })) })));
+  r.post('/media', auth('posts'), wrap(async (req, res) => {
     const { name = 'image', data } = req.body || {};
     const m = /^data:(image\/(png|jpe?g|webp|gif|avif));base64,(.+)$/.exec(String(data || ''));
     if (!m) return bad(res, 400, 'Send a PNG, JPG, WebP, GIF or AVIF image');
@@ -367,7 +398,7 @@ export function createApp() {
     await putMedia(key, buf, { by: String(req.user._id) });
     res.status(201).json({ key, url: '/api/media/' + key });
   }));
-  r.delete(/^\/media\/(.+)$/, auth(), wrap(async (req, res) => {
+  r.delete(/^\/media\/(.+)$/, auth('posts'), wrap(async (req, res) => {
     await deleteMedia(decodeURIComponent(req.params[0]));
     res.json({ ok: true });
   }));
