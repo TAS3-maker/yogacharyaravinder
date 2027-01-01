@@ -45,10 +45,10 @@ export async function landingForAdmin(page) {
 }
 
 export async function saveLanding(page, body, user) {
-  // Older admin clients may save button IDs without sending keyword settings.
-  if (page === PAYMENTS && !body.keywords) {
+  // Payment buttons and keywords can be edited independently.
+  if (page === PAYMENTS && (!body.keywords || !body.buttons || !body.customKeywords)) {
     const existing = await Landing.findOne({ page }).lean();
-    body = { ...body, keywords: merged(page, existing?.data).keywords };
+    body = { ...merged(page, existing?.data), ...body };
   }
   const data = normalize(page, body);
   if (!data) throw Object.assign(new Error('Unknown page'), { status: 404 });
@@ -131,9 +131,11 @@ export async function razorpayCheckout(page, plan, token, customer) {
   const amount = Math.round(offer?.price * 100);
   if (!Number.isSafeInteger(amount) || amount < 100) return { status: 404, body: { error: 'Plan unavailable' } };
 
-  const keywords = merged(PAYMENTS, docs[PAYMENTS]?.data).keywords;
+  const settings = merged(PAYMENTS, docs[PAYMENTS]?.data);
+  const keywords = settings.keywords;
   const keywordKey = PLAN_KEYWORD_BY_PAY[offer.pay];
-  const planNotes = keywordKey ? { PlanKeyword: keywords[keywordKey] } : {};
+  const keyword = keywordKey ? keywords[keywordKey] : settings.customKeywords[offer.pay];
+  const planNotes = keyword ? { PlanKeyword: keyword } : {};
 
   const auth = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
   const response = await fetch('https://api.razorpay.com/v1/orders', {

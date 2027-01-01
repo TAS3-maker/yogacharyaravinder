@@ -106,7 +106,7 @@ export function defaults(page) {
         faq: oy.faq.items.map((f) => ({ ...f })),
       };
     case PAYMENTS:
-      return { buttons: { ...SITE.razorpay }, keywords: { ...DEFAULT_KEYWORDS } };
+      return { buttons: { ...SITE.razorpay }, keywords: { ...DEFAULT_KEYWORDS }, customKeywords: {} };
     default:
       return null;
   }
@@ -130,7 +130,10 @@ export function normalize(page, body = {}) {
       if (key && /^pl_[A-Za-z0-9]{6,30}$/.test(id)) out[key] = id;
     }
     const keywords = Object.fromEntries(PLAN_KEYWORDS.map((k) => [k, str(body.keywords?.[k], 100) || DEFAULT_KEYWORDS[k]]));
-    return { buttons: out, keywords };
+    const customKeywords = Object.fromEntries(Object.keys(SITE.razorpay)
+      .filter((pay) => !PLAN_KEYWORD_BY_PAY[pay] && str(body.customKeywords?.[pay], 100))
+      .map((pay) => [pay, str(body.customKeywords[pay], 100)]));
+    return { buttons: out, keywords, customKeywords };
   }
   const out = {};
   if (body.seo) out.seo = { title: str(body.seo.title, 120), description: str(body.seo.description, 300) };
@@ -183,7 +186,7 @@ export function merged(page, saved) {
   for (const k of Object.keys(def)) {
     if (saved[k] === undefined || saved[k] === null) continue;
     if (k === 'plans' || k === 'trial') out[k] = def[k].map((d) => ({ ...d, ...(saved[k].find((s) => s.pay === d.pay) || {}) }));
-    else if (k === 'offer' || k === 'seo' || k === 'buttons' || k === 'keywords') out[k] = { ...def[k], ...saved[k] };
+    else if (k === 'offer' || k === 'seo' || k === 'buttons' || k === 'keywords' || k === 'customKeywords') out[k] = { ...def[k], ...saved[k] };
     else out[k] = saved[k];
   }
   return out;

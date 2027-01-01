@@ -184,4 +184,13 @@ label input, label textarea { margin-top: 5px; }
 .lp-row__wide { grid-column: 1 / -1; }
 .lp-row__btns { display: flex; gap: 4px; padding-top: 22px; }
 .lp-btns input { max-width: 260px; }
+.lp-table-wrap { overflow-x: auto; }
+.lp-table-wrap .lp-btns { min-width: 660px; }
+.lp-btns input:disabled {
+  background: #e8ebe9;
+  color: #66716b;
+  border-color: #cbd2cd;
+  opacity: 1;
+  cursor: not-allowed;
+}
 .lp-grid label .lp-emoji { display: block; margin-top: 5px; }

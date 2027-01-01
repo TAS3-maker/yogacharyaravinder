@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, fmtDate } from './api.js';
 import { EMOJI_CHOICES } from '../components/Emoji.jsx';
 import { inr, offPct } from '../data/cms-apply.js';
-import { PLAN_KEYWORDS } from '../data/cms.js';
+import { PLAN_KEYWORD_BY_PAY } from '../data/cms.js';
 
 // ---------- list ----------
 export function LandingList({ A }) {
@@ -72,7 +72,8 @@ export function LandingEdit({ pageKey, A, toast }) {
   const save = async () => {
     setSaving(true);
     try {
-      const d = await api('/admin-landing/' + pageKey, { method: 'PUT', body: { data: v } });
+      const data = pageKey === '_payments' ? { buttons: v.buttons } : v;
+      const d = await api('/admin-landing/' + pageKey, { method: 'PUT', body: { data } });
       setRes(d); setV(d.data); setDirty(false);
       toast(d.rebuilding ? 'Saved. Live in about a minute; the static pages are rebuilding.' : 'Saved. Live on the site in about a minute.');
     } catch (e) { toast(e.message, 'err'); } finally { setSaving(false); }
@@ -98,11 +99,6 @@ export function LandingEdit({ pageKey, A, toast }) {
 
       <div className="lp-edit">
         {has('buttons') && <Buttons value={v.buttons} onChange={(b) => set('buttons', b)} />}
-        {has('keywords') && <Section title="Razorpay plan keywords" hint="Values are sent as the PlanKeyword note on checkout orders. Trial and consultation values are shared across all pages.">
-          <div className="lp-grid lp-grid--2">
-            {PLAN_KEYWORDS.map((k) => <label key={k}>{k}<input required maxLength={100} value={v.keywords[k]} onChange={(e) => set('keywords', { ...v.keywords, [k]: e.target.value })} /></label>)}
-          </div>
-        </Section>}
         {(has('offer') || has('slots')) && <Offer value={v.offer} slotsOnly={!has('offer')} onChange={(o) => set('offer', o)} />}
         {has('plans') && <Plans title="Plans & prices" value={v.plans} onChange={(p) => set('plans', p)} />}
         {has('trial') && <Plans title="Trial & consultation" trial value={v.trial} onChange={(p) => set('trial', p)} />}
@@ -131,6 +127,51 @@ export function LandingEdit({ pageKey, A, toast }) {
 const Section = ({ title, hint, children }) => (
   <section className="card pad lp-sec"><h3>{title}</h3>{hint && <p className="muted lp-hint">{hint}</p>}{children}</section>
 );
+
+export function RazorpayKeywords({ toast }) {
+  const [values, setValues] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    api('/admin-landing/_payments').then((d) => {
+      if (active) { setValues(d.data); setSaved(d.data); }
+    }).catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [attempt]);
+  const dirty = !!values && (JSON.stringify(values.buttons) !== JSON.stringify(saved?.buttons) || JSON.stringify(values.keywords) !== JSON.stringify(saved?.keywords) || JSON.stringify(values.customKeywords) !== JSON.stringify(saved?.customKeywords));
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const d = await api('/admin-landing/_payments', { method: 'PUT', body: { data: values } });
+      setValues(d.data); setSaved(d.data);
+      toast('Razorpay settings saved.');
+    } catch (err) { toast(err.message, 'err'); } finally { setSaving(false); }
+  };
+  return <>
+    <header className="ph"><div><h1>Razorpay settings</h1><p className="muted">Manage payment buttons and their PlanKeyword notes. Trial and consultation values are shared.</p></div></header>
+    {error ? <p className="err">{error} <button className="btn btn--ghost btn--sm" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Retry</button></p> : !values ? <p className="muted">Loading…</p> :
+      <form className="lp-edit" onSubmit={save}>
+        <section className="card pad lp-sec">
+          <div className="lp-table-wrap"><table className="tbl tbl--static lp-btns">
+            <thead><tr><th>Button on site</th><th>Razorpay payment button ID</th><th>PlanKeyword</th></tr></thead>
+            <tbody>{Object.entries(values.buttons).map(([pay, id]) => {
+              const keyword = PLAN_KEYWORD_BY_PAY[pay];
+              return <tr key={pay}><td><code>{pay}</code></td>
+                <td><input aria-label={`${pay} payment button ID`} disabled value={id} /></td>
+                <td>{keyword ? <input aria-label={`${pay} PlanKeyword`} required maxLength={100} value={values.keywords[keyword] || ''} onChange={(e) => setValues({ ...values, keywords: { ...values.keywords, [keyword]: e.target.value } })} /> :
+                  <input aria-label={`${pay} PlanKeyword`} placeholder="Not mapped" maxLength={100} value={values.customKeywords?.[pay] || ''} onChange={(e) => setValues({ ...values, customKeywords: { ...values.customKeywords, [pay]: e.target.value } })} />}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>
+        </section>
+        <button className="btn" disabled={!dirty || saving}>{saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button>
+      </form>}
+  </>;
+}
 
 function EmojiSelect({ value, onChange }) {
   return (
