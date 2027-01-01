@@ -6,6 +6,7 @@ import Editor from './Editor.jsx';
 import { LandingList, LandingEdit, RazorpayKeywords } from './Landing.jsx';
 import ReferralWinners from './ReferralWinners.jsx';
 import Permissions from './Permissions.jsx';
+import Loading from './Loading.jsx';
 import { canAccess, canVisitAdminPath } from './permissions.js';
 
 // ---------- tiny router (/admin/...) ----------
@@ -31,9 +32,10 @@ function Toasts() {
 // ---------- app ----------
 export default function App() {
   const [user, setUser] = useState(undefined);
+  const [menuOpen, setMenuOpen] = useState(false);
   const path = usePath();
   useEffect(() => { api('/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null)); }, []);
-  if (user === undefined) return <div className="center-screen">Loading…</div>;
+  if (user === undefined) return <div className="center-screen"><Loading /></div>;
   if (!user) return <><Login onIn={setUser} /><Toasts /></>;
 
   let page;
@@ -54,20 +56,33 @@ export default function App() {
 
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); go('/'); };
   const nav = [['/', 'Blog posts', 'posts'], ['/categories', 'Categories', 'categories'], ['/landing', 'Landing pages', 'landing-index'], ['/razorpay-settings', 'Razorpay settings', 'razorpay'], ['/referrals', 'Referral winners', 'referrals'], ['/users', 'Users', 'users'], ['/permissions', 'Permissions', 'permissions'], ['/account', 'My account']].filter(([, , key]) => !key || allowed(key));
+  const navIcons = { '/': 'playSquare', '/categories': 'squareCheck', '/landing': 'globe', '/razorpay-settings': 'battery', '/referrals': 'award', '/users': 'users', '/permissions': 'shield', '/account': 'users' };
+  const active = (to) => to === '/' ? path === '/' || path.startsWith('/posts') : to === '/landing' && path === '/landing/_payments' ? false : path === to || path.startsWith(to + '/') || (to === '/razorpay-settings' && ['/razorpay-keywords', '/landing/_payments'].includes(path));
+  const current = nav.find(([to]) => active(to))?.[1] || 'Workspace';
   return (
     <div className="shell">
-      <aside className="side">
-        <div className="side__brand">🧘 Yogacharya<br /><small>Admin</small></div>
-        <nav>
-          {nav.map(([to, l]) => <A key={to} to={to} className={(to === '/' ? path === '/' || path.startsWith('/posts') : path === to || path.startsWith(to + '/')) ? 'on' : ''}>{l}</A>)}
-        </nav>
-        <div className="side__foot">
-          <a href="/" target="_blank" rel="noopener">View site ↗</a>
-          <button className="linkbtn" onClick={logout}>Log out</button>
-          <small>{user.email}</small>
+      <aside className={`side${menuOpen ? ' side--open' : ''}`}>
+        <div className="side__brand"><span className="brand-mark" aria-hidden="true"><Icon name="sparkles" size={22} /></span><span>Yogacharya<small>Admin workspace</small></span></div>
+        <button type="button" className="side__menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <Icon name="close" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>}
+        </button>
+        <div className="side__content" id="admin-navigation">
+          <nav aria-label="Admin navigation">
+            {[['Content', ['/', '/categories', '/landing']], ['Management', ['/razorpay-settings', '/referrals', '/users', '/permissions']], ['Account', ['/account']]].map(([title, paths]) => {
+              const items = nav.filter(([to]) => paths.includes(to));
+              return items.length ? <div className="side__group" key={title}><div className="side__label">{title}</div>
+                {items.map(([to, l]) => <A key={to} to={to} onClick={() => setMenuOpen(false)} className={active(to) ? 'on' : ''} aria-current={active(to) ? 'page' : undefined}><Icon name={navIcons[to]} size={18} /><span>{l}</span></A>)}
+              </div> : null;
+            })}
+          </nav>
+          <div className="side__foot">
+            <div className="side__identity"><span className="side__avatar" aria-hidden="true">{(user.name || user.email || 'A').charAt(0).toUpperCase()}</span><span><b>{user.name || user.role}</b><small title={user.email}>{user.email}</small></span></div>
+            <div className="side__actions"><a href="/" target="_blank" rel="noopener"><Icon name="external" size={15} /> View site</a>
+            <button className="linkbtn" onClick={logout}>Log out</button></div>
+          </div>
         </div>
       </aside>
-      <main className="main">{page}</main>
+      <main className="main"><div className="workspace-bar"><span>Workspace</span><span aria-hidden="true">/</span><strong>{current}</strong><span className="workspace-role">{user.role}</span></div><div className="workspace-content">{page}</div></main>
       <Toasts />
     </div>
   );
@@ -264,7 +279,7 @@ function PostEdit({ id }) {
     addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f);
   }, [dirty]);
   const set = (k, v) => { setP((x) => ({ ...x, [k]: v })); setDirty(true); };
-  if (!p) return <p className="muted">Loading…</p>;
+  if (!p) return <Loading label="Loading post…" />;
 
   const save = async (status = p.status) => {
     if (!p.title.trim()) return toast('Add a title first', 'err');

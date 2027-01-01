@@ -5,6 +5,7 @@ import { api, fmtDate } from './api.js';
 import { EMOJI_CHOICES } from '../components/Emoji.jsx';
 import { inr, offPct } from '../data/cms-apply.js';
 import { PLAN_KEYWORD_BY_PAY } from '../data/cms.js';
+import Loading from './Loading.jsx';
 
 // ---------- list ----------
 export function LandingList({ A }) {
@@ -17,7 +18,7 @@ export function LandingList({ A }) {
       <p className="muted lp-intro">Offers, prices, payment buttons, class timings, reviews and FAQ on the public pages.
         {d && (d.rebuild ? ' Saving updates the live pages in about a minute and rebuilds them for SEO.' : ' Saving updates the live pages in about a minute. Set DEPLOY_HOOK_URL so the static HTML is rebuilt too.')}</p>
       {err && <p className="err">{err}</p>}
-      {!d && !err && <p className="muted">Loading…</p>}
+      {!d && !err && <Loading label="Loading landing pages…" />}
       {d && (
         <div className="card">
           <table className="tbl">
@@ -65,7 +66,7 @@ export function LandingEdit({ pageKey, A, toast }) {
     addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f);
   }, [dirty]);
 
-  if (!v || !meta) return <p className="muted">Loading…</p>;
+  if (!v || !meta) return <Loading label="Loading landing page…" />;
   const set = (k, val) => { setV((x) => ({ ...x, [k]: val })); setDirty(true); };
   const has = (s) => meta.sections.includes(s);
 
@@ -153,7 +154,7 @@ export function RazorpayKeywords({ toast }) {
   };
   return <>
     <header className="ph"><div><h1>Razorpay settings</h1><p className="muted">Manage payment buttons and their PlanKeyword notes. Trial and consultation values are shared.</p></div></header>
-    {error ? <p className="err">{error} <button className="btn btn--ghost btn--sm" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Retry</button></p> : !values ? <p className="muted">Loading…</p> :
+    {error ? <p className="err">{error} <button className="btn btn--ghost btn--sm" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Retry</button></p> : !values ? <Loading label="Loading Razorpay settings…" /> :
       <form className="lp-edit" onSubmit={save}>
         <section className="card pad lp-sec">
           <div className="lp-table-wrap"><table className="tbl tbl--static lp-btns">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { canAccess, pagePermissions } from './permissions.js';
+import Loading from './Loading.jsx';
 
 export default function Permissions({ me, toast }) {
   const [data, setData] = useState(null);
@@ -34,7 +35,7 @@ export default function Permissions({ me, toast }) {
   };
   return <>
     <header className="ph"><div><h1>Permissions</h1><p className="muted">Manage access to individual admin pages by email.</p></div></header>
-    {error ? <p className="err">{error} <button onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Retry</button></p> : !data ? <p>Loading…</p> :
+    {error ? <p className="err">{error} <button onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Retry</button></p> : !data ? <Loading label="Loading permissions…" /> :
       <form className="lp-edit" onSubmit={save}>
         <section className="card pad lp-sec">
           <label>User email<select value={email} onChange={(e) => select(e.target.value)}>

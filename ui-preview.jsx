@@ -1,0 +1,23 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './src/admin/App.jsx';
+import './src/admin/admin.css';
+import { PAGE_LABELS, pagePermissions } from './src/admin/permissions.js';
+import { CMS_PAGES, defaults, PAYMENTS } from './src/data/cms.js';
+const user = { id: 'admin', name: 'Site Admin', email: 'admin@example.com', role: 'admin', permissions: pagePermissions('admin') };
+const categories = [{ _id: 'c1', name: 'Yoga', slug: 'yoga', count: 4 }, { _id: 'c2', name: 'Wellness', slug: 'wellness', count: 2 }];
+const posts = [{ _id: 'p1', title: 'Building a daily yoga practice', slug: 'daily-yoga-practice', status: 'published', date: '2026-12-10', categories: [categories[0]] }];
+window.fetch = async (url, options = {}) => {
+  const path = String(url).replace('/api', '').split('?')[0];
+  let data = {};
+  if (path === '/auth/me') data = { user };
+  else if (path === '/posts') data = { posts, pages: 1, page: 1 };
+  else if (path === '/categories' || path === '/post-categories') data = { categories };
+  else if (path === '/permissions') data = { pages: PAGE_LABELS, users: [user, { id: 'editor', email: 'editor@example.com', role: 'editor', permissions: pagePermissions('editor') }] };
+  else if (path === '/users') data = { users: [user] };
+  else if (path === '/admin-landing') data = { pages: Object.entries(CMS_PAGES).map(([key, p]) => ({ key, ...p })), rebuild: false };
+  else if (path.startsWith('/admin-landing/')) data = { data: defaults(path.split('/').pop()), saved: false };
+  return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+history.replaceState(null, '', '/admin/');
+createRoot(document.getElementById('admin')).render(<App />);
